@@ -45,8 +45,8 @@ function exportWAV(type) {
 	const buffers = [];
 	for (let channel = 0; channel < options.numChannels; channel++) buffers.push(mergeBuffers(recBuffers[channel], recLength));
 	let interleaved;
-	if (options.numChannels === 2 && false);
-	else interleaved = buffers[0];
+	options.numChannels;
+	interleaved = buffers[0];
 	const dataview = encodeWAV(downsampleTrimBuffer(interleaved, outSampleRate));
 	const audioBlob = new Blob([dataview], { type });
 	self.postMessage({
@@ -86,10 +86,10 @@ function floatTo16BitPCM(output, offset, input) {
 	}
 }
 function addHeader(view, length) {
-	view.setUint32(0, 1380533830, false);
+	view.setUint32(0, 0x52494646, false);
 	view.setUint32(4, 36 + length, true);
-	view.setUint32(8, 1463899717, false);
-	view.setUint32(12, 1718449184, false);
+	view.setUint32(8, 0x57415645, false);
+	view.setUint32(12, 0x666d7420, false);
 	view.setUint32(16, 16, true);
 	view.setUint16(20, 1, true);
 	view.setUint16(22, outNumChannels, true);
@@ -97,10 +97,10 @@ function addHeader(view, length) {
 	view.setUint32(28, outSampleRate * bytesPerSample * outNumChannels, true);
 	view.setUint16(32, 2, true);
 	view.setUint16(34, bitDepth, true);
-	view.setUint32(36, 1684108385, false);
+	view.setUint32(36, 0x64617461, false);
 }
 function encodeWAV(samples) {
-	const buffer = /* @__PURE__ */ new ArrayBuffer(44 + samples.length * 2);
+	const buffer = new ArrayBuffer(44 + samples.length * 2);
 	const view = new DataView(buffer);
 	addHeader(view, samples.length);
 	floatTo16BitPCM(view, 44, samples);

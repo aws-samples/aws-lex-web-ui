@@ -1,11 +1,11 @@
 /*!
- * lex-web-ui v0.24.3
+ * lex-web-ui v0.24.4
  * Amazon Lex Web Interface
  * 
  * Copyright (c) 2026 AWS
  * Licensed under Amazon Software License
  * 
- * Built on: 2026-11-10
+ * Built on: 2026-12-23
  */
 (function(global, factory) {
 	typeof exports === "object" && typeof module !== "undefined" ? factory(exports, require("vue"), require("vuex"), require("vuetify")) : typeof define === "function" && define.amd ? define([
@@ -27,14 +27,14 @@
 		}
 	};
 	var __commonJSMin = (cb, mod) => () => (mod || (cb((mod = { exports: {} }).exports, mod, mod.exports), cb = null), mod.exports);
-	var __exportAll = (all, no_symbols) => {
-		let target = {};
+	var __exportAll = (all, flags) => {
+		let target = Object.setPrototypeOf({}, null);
 		for (var name in all) __defProp(target, name, {
 			get: all[name],
 			enumerable: true
 		});
-		if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
-		return target;
+		if (!(flags & 1)) __defProp(target, Symbol.toStringTag, { value: "Module" });
+		return flags & 2 ? target : Object.preventExtensions(target);
 	};
 	// node_modules/@aws-sdk/middleware-eventstream/dist-es/eventStreamConfiguration.js
 	function resolveEventStreamConfig(input) {
@@ -141,7 +141,6 @@
 			}
 		};
 	}
-	var init_Uint8ArrayBlobAdapter = __esmMin((() => {}));
 	// node_modules/@smithy/core/dist-es/submodules/serde/util-utf8/toUtf8.browser.js
 	var toUtf8;
 	var init_toUtf8_browser = __esmMin((() => {
@@ -210,7 +209,6 @@
 	function hasOwn(o, k) {
 		return Object.prototype.hasOwnProperty.call(o, k);
 	}
-	var init_hasOwn = __esmMin((() => {}));
 	// node_modules/@smithy/core/dist-es/submodules/transport/httpRequest.js
 	function cloneQuery(query) {
 		return Object.keys(query).reduce((carry, paramName) => {
@@ -302,7 +300,6 @@
 	function isValidHostname(hostname) {
 		return /^[a-z0-9][a-z0-9.-]*[a-z0-9]$/.test(hostname);
 	}
-	var init_isValidHostname = __esmMin((() => {}));
 	// node_modules/@smithy/core/dist-es/submodules/transport/normalizeProvider.js
 	var normalizeProvider$1;
 	var init_normalizeProvider$1 = __esmMin((() => {
@@ -317,7 +314,9 @@
 		const query = {};
 		querystring = querystring.replace(/^\?/, "");
 		if (querystring) for (const pair of querystring.split("&")) {
-			let [key, value = null] = pair.split("=");
+			const separatorIndex = pair.indexOf("=");
+			let key = separatorIndex < 0 ? pair : pair.slice(0, separatorIndex);
+			let value = separatorIndex < 0 ? null : pair.slice(separatorIndex + 1);
 			key = decodeURIComponent(key);
 			if (value) value = decodeURIComponent(value);
 			if (!(key in query)) query[key] = value;
@@ -326,11 +325,9 @@
 		}
 		return query;
 	}
-	var init_parseQueryString = __esmMin((() => {}));
 	// node_modules/@smithy/core/dist-es/submodules/transport/parseUrl.js
 	var parseUrl;
 	var init_parseUrl = __esmMin((() => {
-		init_parseQueryString();
 		parseUrl = (url) => {
 			if (typeof url === "string") return parseUrl(new URL(url));
 			const { hostname, pathname, port, protocol, search } = url;
@@ -348,7 +345,6 @@
 	// node_modules/@smithy/core/dist-es/submodules/transport/toEndpointV1.js
 	var toEndpointV1;
 	var init_toEndpointV1$1 = __esmMin((() => {
-		init_hasOwn();
 		init_parseUrl();
 		toEndpointV1 = (endpoint) => {
 			if (typeof endpoint === "object") {
@@ -371,11 +367,9 @@
 	// node_modules/@smithy/core/dist-es/submodules/transport/index.js
 	var init_transport = __esmMin((() => {
 		init_getSmithyContext();
-		init_hasOwn();
 		init_httpRequest();
 		init_httpResponse();
 		init_isValidHostLabel();
-		init_isValidHostname();
 		init_normalizeProvider$1();
 		init_parseUrl();
 		init_toEndpointV1$1();
@@ -398,7 +392,7 @@
 		MAX_FLOAT = Math.ceil(2 ** 127 * (2 - 2 ** -23));
 		expectFloat32 = (value) => {
 			const expected = expectNumber(value);
-			if (expected !== void 0 && !Number.isNaN(expected) && expected !== Infinity && expected !== -Infinity) {
+			if (expected !== void 0 && !Number.isNaN(expected) && expected !== 1e400 && expected !== -1e400) {
 				if (Math.abs(expected) > MAX_FLOAT) throw new TypeError(`Expected 32-bit float, got ${value}`);
 			}
 			return expected;
@@ -554,7 +548,7 @@
 			else if (typeof value === "string") valueAsDouble = strictParseDouble(value);
 			else if (typeof value === "object" && value.tag === 1) valueAsDouble = value.value;
 			else throw new TypeError("Epoch timestamps must be expressed as floating point numbers or their string representation");
-			if (Number.isNaN(valueAsDouble) || valueAsDouble === Infinity || valueAsDouble === -Infinity) throw new TypeError("Epoch timestamps must be valid, non-Infinite, non-NaN numerics");
+			if (Number.isNaN(valueAsDouble) || valueAsDouble === 1e400 || valueAsDouble === -1e400) throw new TypeError("Epoch timestamps must be valid, non-Infinite, non-NaN numerics");
 			return new Date(Math.round(valueAsDouble * 1e3));
 		};
 		buildDate = (year, month, day, time) => {
@@ -651,16 +645,15 @@
 	}));
 	// node_modules/@smithy/core/dist-es/submodules/serde/quote-header.js
 	function quoteHeader(part) {
-		if (part.includes(",") || part.includes("\"")) part = `"${part.replace(/"/g, "\\\"")}"`;
+		if (part.includes(",") || part.includes("\"")) part = `"${part.replace(/\\/g, "\\\\").replace(/"/g, "\\\"")}"`;
 		return part;
 	}
-	var init_quote_header = __esmMin((() => {}));
 	// node_modules/@smithy/core/dist-es/submodules/serde/schema-serde-lib/schema-date-utils.js
 	function range(v, min, max) {
 		const _v = Number(v);
 		if (_v < min || _v > max) throw new Error(`Value ${_v} out of range [${min}, ${max}]`);
 	}
-	var ddd, mmm, time, date, year, RFC3339_WITH_OFFSET, IMF_FIXDATE, RFC_850_DATE, ASC_TIME, months, _parseEpochTimestamp, _parseRfc3339DateTimeWithOffset, _parseRfc7231DateTime;
+	var ddd, mmm, time, date, year, RFC3339_WITH_OFFSET, IMF_FIXDATE_NATIVE, IMF_FIXDATE, RFC_850_DATE, ASC_TIME, months, _parseEpochTimestamp, _parseRfc3339DateTimeWithOffset, _parseRfc7231DateTime;
 	var init_schema_date_utils = __esmMin((() => {
 		ddd = `(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?:[ne|u?r]?s?day)?`;
 		mmm = `(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)`;
@@ -668,6 +661,7 @@
 		date = `(\\d?\\d)`;
 		year = `(\\d{4})`;
 		RFC3339_WITH_OFFSET = /* @__PURE__ */ new RegExp(/^(\d{4})-(\d\d)-(\d\d)[tT](\d\d):(\d\d):(\d\d)(\.(\d+))?(([-+]\d\d:\d\d)|[zZ])$/);
+		IMF_FIXDATE_NATIVE = /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), (?:0[1-9]|[12]\d|3[01]) (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) [1-9]\d{3} (?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d GMT$/;
 		IMF_FIXDATE = new RegExp(`^${ddd}, ${date} ${mmm} ${year} ${time} GMT$`);
 		RFC_850_DATE = new RegExp(`^${ddd}, ${date}-${mmm}-(\\d\\d) ${time} GMT$`);
 		ASC_TIME = new RegExp(`^${ddd} ${mmm} ( [1-9]|\\d\\d) ${time} ${year}$`);
@@ -693,7 +687,7 @@
 				if (!/^-?\d*\.?\d+$/.test(value)) throw new TypeError(`parseEpochTimestamp - numeric string invalid.`);
 				num = Number.parseFloat(value);
 			} else if (typeof value === "object" && value.tag === 1) num = value.value;
-			if (isNaN(num) || Math.abs(num) === Infinity) throw new TypeError("Epoch timestamps must be valid finite numbers.");
+			if (isNaN(num) || Math.abs(num) === 1e400) throw new TypeError("Epoch timestamps must be valid finite numbers.");
 			return new Date(Math.round(num * 1e3));
 		};
 		_parseRfc3339DateTimeWithOffset = (value) => {
@@ -724,6 +718,7 @@
 		_parseRfc7231DateTime = (value) => {
 			if (value == null) return;
 			if (typeof value !== "string") throw new TypeError("RFC7231 timestamps must be strings.");
+			if (IMF_FIXDATE_NATIVE.test(value)) return new Date(value);
 			let day;
 			let month;
 			let year;
@@ -768,7 +763,6 @@
 		if (currentSegment !== "") compoundSegments.push(currentSegment);
 		return compoundSegments;
 	}
-	var init_split_every = __esmMin((() => {}));
 	// node_modules/@smithy/core/dist-es/submodules/serde/split-header.js
 	var splitHeader;
 	var init_split_header = __esmMin((() => {
@@ -776,27 +770,30 @@
 			const z = value.length;
 			const values = [];
 			let withinQuotes = false;
-			let prevChar = void 0;
+			let escaped = false;
 			let anchor = 0;
 			for (let i = 0; i < z; ++i) {
 				const char = value[i];
 				switch (char) {
 					case `"`:
-						if (prevChar !== "\\") withinQuotes = !withinQuotes;
+						if (!escaped) withinQuotes = !withinQuotes;
 						break;
 					case ",": if (!withinQuotes) {
 						values.push(value.slice(anchor, i));
 						anchor = i + 1;
 					}
 				}
-				prevChar = char;
+				escaped = char === "\\" && !escaped;
 			}
 			values.push(value.slice(anchor));
 			return values.map((v) => {
 				v = v.trim();
 				const z = v.length;
 				if (z < 2) return v;
-				if (v[0] === `"` && v[z - 1] === `"`) v = v.slice(1, z - 1);
+				if (v[0] === `"` && v[z - 1] === `"`) {
+					v = v.slice(1, z - 1);
+					return v.replace(/\\(["\\])/g, "$1");
+				}
 				return v.replace(/\\"/g, "\"");
 			});
 		};
@@ -895,7 +892,6 @@
 		}
 		return result;
 	}
-	var init_concatBytes = __esmMin((() => {}));
 	// node_modules/@smithy/core/dist-es/submodules/serde/is-array-buffer/is-array-buffer.js
 	var isArrayBuffer;
 	var init_is_array_buffer = __esmMin((() => {
@@ -1214,11 +1210,9 @@
 		if ("fn" in input) return `${input.fn}(${(input.argv || []).map(toDebugString).join(", ")})`;
 		return JSON.stringify(input, null, 2);
 	}
-	var init_toDebugString = __esmMin((() => {}));
 	// node_modules/@smithy/core/dist-es/submodules/endpoints/util-endpoints/debug/index.js
 	var init_debug = __esmMin((() => {
 		init_debugId();
-		init_toDebugString();
 	}));
 	// node_modules/@smithy/core/dist-es/submodules/endpoints/util-endpoints/utils/customEndpointFunctions.js
 	var customEndpointFunctions;
@@ -1234,7 +1228,6 @@
 	function coalesce(...args) {
 		for (const arg of args) if (arg != null) return arg;
 	}
-	var init_coalesce = __esmMin((() => {}));
 	// node_modules/@smithy/core/dist-es/submodules/endpoints/util-endpoints/lib/getAttrPathList.js
 	var getAttrPathList;
 	var init_getAttrPathList = __esmMin((() => {
@@ -1278,7 +1271,6 @@
 	function ite(condition, trueValue, falseValue) {
 		return condition ? trueValue : falseValue;
 	}
-	var init_ite = __esmMin((() => {}));
 	// node_modules/@smithy/core/dist-es/submodules/endpoints/util-endpoints/lib/not.js
 	var not;
 	var init_not = __esmMin((() => {
@@ -1341,7 +1333,6 @@
 		if (limit === 0) return parts;
 		return parts.slice(0, limit - 1).concat(parts.slice(1).join(delimiter));
 	}
-	var init_split = __esmMin((() => {}));
 	// node_modules/@smithy/core/dist-es/submodules/endpoints/util-endpoints/lib/stringEquals.js
 	var stringEquals;
 	var init_stringEquals = __esmMin((() => {
@@ -1364,14 +1355,11 @@
 	// node_modules/@smithy/core/dist-es/submodules/endpoints/util-endpoints/lib/index.js
 	var init_lib = __esmMin((() => {
 		init_booleanEquals();
-		init_coalesce();
 		init_getAttr();
 		init_isSet();
 		init_transport();
-		init_ite();
 		init_not();
 		init_parseURL();
-		init_split();
 		init_stringEquals();
 		init_substring();
 		init_uriEncode();
@@ -1868,7 +1856,7 @@
 		var tmp;
 		var output = [];
 		for (var i = start; i < end; i += 3) {
-			tmp = (uint8[i] << 16 & 16711680) + (uint8[i + 1] << 8 & 65280) + (uint8[i + 2] & 255);
+			tmp = (uint8[i] << 16 & 0xff0000) + (uint8[i + 1] << 8 & 65280) + (uint8[i + 2] & 255);
 			output.push(tripletToBase64(tmp));
 		}
 		return output.join("");
@@ -1927,7 +1915,7 @@
 			nBits += mLen;
 			for (; nBits > 0; m = m * 256 + buffer[offset + i], i += d, nBits -= 8);
 			if (e === 0) e = 1 - eBias;
-			else if (e === eMax) return m ? NaN : (s ? -1 : 1) * Infinity;
+			else if (e === eMax) return m ? NaN : (s ? -1 : 1) * 1e400;
 			else {
 				m = m + Math.pow(2, mLen);
 				e = e - eBias;
@@ -1944,7 +1932,7 @@
 			var d = isLE ? 1 : -1;
 			var s = value < 0 || value === 0 && 1 / value < 0 ? 1 : 0;
 			value = Math.abs(value);
-			if (isNaN(value) || value === Infinity) {
+			if (isNaN(value) || value === 1e400) {
 				m = isNaN(value) ? 1 : 0;
 				e = eMax;
 			} else {
@@ -1989,7 +1977,7 @@
 			exports.Buffer = Buffer;
 			exports.SlowBuffer = SlowBuffer;
 			exports.INSPECT_MAX_BYTES = 50;
-			const K_MAX_LENGTH = 2147483647;
+			const K_MAX_LENGTH = 0x7fffffff;
 			exports.kMaxLength = K_MAX_LENGTH;
 			const { Uint8Array: GlobalUint8Array, ArrayBuffer: GlobalArrayBuffer, SharedArrayBuffer: GlobalSharedArrayBuffer } = globalThis;
 			/**
@@ -2372,8 +2360,8 @@
 				if (typeof byteOffset === "string") {
 					encoding = byteOffset;
 					byteOffset = 0;
-				} else if (byteOffset > 2147483647) byteOffset = 2147483647;
-				else if (byteOffset < -2147483648) byteOffset = -2147483648;
+				} else if (byteOffset > 0x7fffffff) byteOffset = 0x7fffffff;
+				else if (byteOffset < -0x80000000) byteOffset = -0x80000000;
 				byteOffset = +byteOffset;
 				if (numberIsNaN(byteOffset)) byteOffset = dir ? 0 : buffer.length - 1;
 				if (byteOffset < 0) byteOffset = buffer.length + byteOffset;
@@ -2736,13 +2724,13 @@
 				offset = offset >>> 0;
 				if (!noAssert) checkOffset(offset, 2, this.length);
 				const val = this[offset] | this[offset + 1] << 8;
-				return val & 32768 ? val | 4294901760 : val;
+				return val & 32768 ? val | 0xffff0000 : val;
 			};
 			Buffer.prototype.readInt16BE = function readInt16BE(offset, noAssert) {
 				offset = offset >>> 0;
 				if (!noAssert) checkOffset(offset, 2, this.length);
 				const val = this[offset + 1] | this[offset] << 8;
-				return val & 32768 ? val | 4294901760 : val;
+				return val & 32768 ? val | 0xffff0000 : val;
 			};
 			Buffer.prototype.readInt32LE = function readInt32LE(offset, noAssert) {
 				offset = offset >>> 0;
@@ -2851,7 +2839,7 @@
 			Buffer.prototype.writeUint32LE = Buffer.prototype.writeUInt32LE = function writeUInt32LE(value, offset, noAssert) {
 				value = +value;
 				offset = offset >>> 0;
-				if (!noAssert) checkInt(this, value, offset, 4, 4294967295, 0);
+				if (!noAssert) checkInt(this, value, offset, 4, 0xffffffff, 0);
 				this[offset + 3] = value >>> 24;
 				this[offset + 2] = value >>> 16;
 				this[offset + 1] = value >>> 8;
@@ -2861,7 +2849,7 @@
 			Buffer.prototype.writeUint32BE = Buffer.prototype.writeUInt32BE = function writeUInt32BE(value, offset, noAssert) {
 				value = +value;
 				offset = offset >>> 0;
-				if (!noAssert) checkInt(this, value, offset, 4, 4294967295, 0);
+				if (!noAssert) checkInt(this, value, offset, 4, 0xffffffff, 0);
 				this[offset] = value >>> 24;
 				this[offset + 1] = value >>> 16;
 				this[offset + 2] = value >>> 8;
@@ -2870,7 +2858,7 @@
 			};
 			function wrtBigUInt64LE(buf, value, offset, min, max) {
 				checkIntBI(value, min, max, buf, offset, 7);
-				let lo = Number(value & BigInt(4294967295));
+				let lo = Number(value & BigInt(0xffffffff));
 				buf[offset++] = lo;
 				lo = lo >> 8;
 				buf[offset++] = lo;
@@ -2878,7 +2866,7 @@
 				buf[offset++] = lo;
 				lo = lo >> 8;
 				buf[offset++] = lo;
-				let hi = Number(value >> BigInt(32) & BigInt(4294967295));
+				let hi = Number(value >> BigInt(32) & BigInt(0xffffffff));
 				buf[offset++] = hi;
 				hi = hi >> 8;
 				buf[offset++] = hi;
@@ -2890,7 +2878,7 @@
 			}
 			function wrtBigUInt64BE(buf, value, offset, min, max) {
 				checkIntBI(value, min, max, buf, offset, 7);
-				let lo = Number(value & BigInt(4294967295));
+				let lo = Number(value & BigInt(0xffffffff));
 				buf[offset + 7] = lo;
 				lo = lo >> 8;
 				buf[offset + 6] = lo;
@@ -2898,7 +2886,7 @@
 				buf[offset + 5] = lo;
 				lo = lo >> 8;
 				buf[offset + 4] = lo;
-				let hi = Number(value >> BigInt(32) & BigInt(4294967295));
+				let hi = Number(value >> BigInt(32) & BigInt(0xffffffff));
 				buf[offset + 3] = hi;
 				hi = hi >> 8;
 				buf[offset + 2] = hi;
@@ -2975,7 +2963,7 @@
 			Buffer.prototype.writeInt32LE = function writeInt32LE(value, offset, noAssert) {
 				value = +value;
 				offset = offset >>> 0;
-				if (!noAssert) checkInt(this, value, offset, 4, 2147483647, -2147483648);
+				if (!noAssert) checkInt(this, value, offset, 4, 0x7fffffff, -0x80000000);
 				this[offset] = value & 255;
 				this[offset + 1] = value >>> 8;
 				this[offset + 2] = value >>> 16;
@@ -2985,8 +2973,8 @@
 			Buffer.prototype.writeInt32BE = function writeInt32BE(value, offset, noAssert) {
 				value = +value;
 				offset = offset >>> 0;
-				if (!noAssert) checkInt(this, value, offset, 4, 2147483647, -2147483648);
-				if (value < 0) value = 4294967295 + value + 1;
+				if (!noAssert) checkInt(this, value, offset, 4, 0x7fffffff, -0x80000000);
+				if (value < 0) value = 0xffffffff + value + 1;
 				this[offset] = value >>> 24;
 				this[offset + 1] = value >>> 16;
 				this[offset + 2] = value >>> 8;
@@ -3173,7 +3161,7 @@
 				return str;
 			}
 			function utf8ToBytes(string, units) {
-				units = units || Infinity;
+				units = units || 1e400;
 				let codePoint;
 				const length = string.length;
 				let leadSurrogate = null;
@@ -3405,26 +3393,45 @@
 		createBufferedReadable = createBufferedReadableStream;
 	}));
 	// node_modules/@smithy/core/dist-es/submodules/serde/util-stream/getAwsChunkedEncodingStream.browser.js
-	var getAwsChunkedEncodingStream;
+	var toBytes, getAwsChunkedEncodingStream;
 	var init_getAwsChunkedEncodingStream_browser = __esmMin((() => {
+		toBytes = (chunk, encoder) => {
+			if (chunk instanceof Uint8Array) return chunk;
+			if (typeof chunk === "string") return encoder.encode(chunk);
+			throw new TypeError(`aws-chunked encoding: unsupported stream chunk type ${chunk?.constructor?.name ?? typeof chunk}`);
+		};
 		getAwsChunkedEncodingStream = (readableStream, options) => {
 			const { base64Encoder, bodyLengthChecker, checksumAlgorithmFn, checksumLocationName, streamHasher } = options;
 			const checksumRequired = base64Encoder !== void 0 && bodyLengthChecker !== void 0 && checksumAlgorithmFn !== void 0 && checksumLocationName !== void 0 && streamHasher !== void 0;
-			const digest = checksumRequired ? streamHasher(checksumAlgorithmFn, readableStream) : void 0;
-			Promise.resolve(digest).catch(() => {});
+			const hash = checksumRequired ? new checksumAlgorithmFn() : void 0;
+			const encoder = new TextEncoder();
 			const reader = readableStream.getReader();
-			return new ReadableStream({ async pull(controller) {
-				const { value, done } = await reader.read();
-				if (done) {
-					controller.enqueue(`0\r\n`);
-					if (checksumRequired) {
-						const checksum = base64Encoder(await digest);
-						controller.enqueue(`${checksumLocationName}:${checksum}\r\n`);
-						controller.enqueue(`\r\n`);
+			return new ReadableStream({
+				async pull(controller) {
+					while (true) {
+						const { value, done } = await reader.read();
+						if (done) {
+							controller.enqueue(encoder.encode(`0\r\n`));
+							if (checksumRequired) {
+								const checksum = base64Encoder(await hash.digest());
+								controller.enqueue(encoder.encode(`${checksumLocationName}:${checksum}\r\n\r\n`));
+							}
+							controller.close();
+							return;
+						}
+						const bytes = toBytes(value, encoder);
+						if (bytes.byteLength === 0) continue;
+						hash?.update(bytes);
+						controller.enqueue(encoder.encode(`${bytes.byteLength.toString(16)}\r\n`));
+						controller.enqueue(bytes);
+						controller.enqueue(encoder.encode("\r\n"));
+						return;
 					}
-					controller.close();
-				} else controller.enqueue(`${(bodyLengthChecker(value) || 0).toString(16)}\r\n${value}\r\n`);
-			} });
+				},
+				async cancel(reason) {
+					await reader.cancel(reason);
+				}
+			});
 		};
 	}));
 	// node_modules/@smithy/core/dist-es/submodules/serde/util-stream/stream-collector.browser.js
@@ -3447,7 +3454,6 @@
 	}
 	var streamCollector;
 	var init_stream_collector_browser = __esmMin((() => {
-		init_concatBytes();
 		init_stream_type_check();
 		streamCollector = async (stream) => {
 			if (isBlob(stream)) return collectBlob(stream);
@@ -3508,28 +3514,23 @@
 			configurable: true
 		});
 	}
-	var init_writeKey$1 = __esmMin((() => {}));
 	// node_modules/@smithy/core/dist-es/submodules/serde/index.browser.js
 	var Uint8ArrayBlobAdapter, _getRandomValues, v4, generateIdempotencyToken;
 	var init_index_browser$6 = __esmMin((() => {
 		init_fromBase64_browser();
 		init_toBase64_browser();
-		init_Uint8ArrayBlobAdapter();
 		init_fromUtf8_browser();
 		init_toUtf8_browser();
 		init_v4();
 		init_date_utils();
 		init_lazy_json();
 		init_parse_utils();
-		init_quote_header();
 		init_schema_date_utils();
-		init_split_every();
 		init_split_header();
 		init_NumericValue();
 		init_hex_encoding();
 		init_calculateBodyLength_browser();
 		init_toUint8Array_browser();
-		init_concatBytes();
 		init_is_array_buffer();
 		init_transport();
 		init_index_browser$7();
@@ -3540,7 +3541,6 @@
 		init_sdk_stream_mixin_browser();
 		init_stream_type_check();
 		init_stream_collector_browser();
-		init_writeKey$1();
 		Uint8ArrayBlobAdapter = class extends bindUint8ArrayBlobAdapter(toUtf8, fromUtf8$2, toBase64, fromBase64) {};
 		_getRandomValues = (array) => crypto.getRandomValues(array);
 		v4 = bindV4(_getRandomValues);
@@ -3559,11 +3559,11 @@
 	}));
 	// node_modules/@smithy/core/dist-es/submodules/protocols/extended-encode-uri-component.js
 	function extendedEncodeURIComponent(str) {
+		if (/^[\w.~-]+$/.test(str)) return str;
 		return encodeURIComponent(str).replace(/[!'()*]/g, function(c) {
 			return "%" + c.charCodeAt(0).toString(16).toUpperCase();
 		});
 	}
-	var init_extended_encode_uri_component = __esmMin((() => {}));
 	// node_modules/@smithy/core/dist-es/submodules/schema/deref.js
 	var deref;
 	var init_deref = __esmMin((() => {
@@ -4031,6 +4031,187 @@
 		init_translateTraits();
 		init_TypeRegistry();
 	}));
+	// node_modules/@smithy/core/dist-es/submodules/protocols/HttpBindingNormalizedSchema.js
+	var HTTP_BINDINGS, HttpBindingNormalizedSchema, buildHttpBindings, buildPathSegments, buildHttpOperationBindings, EMPTY_BINDINGS, getHttpOperationBindings, createBodySchema;
+	var init_HttpBindingNormalizedSchema = __esmMin((() => {
+		init_schema();
+		init_index_browser$6();
+		HTTP_BINDINGS = Symbol.for("@smithy/schema-x");
+		HttpBindingNormalizedSchema = class HttpBindingNormalizedSchema extends NormalizedSchema {
+			static identity = Symbol.for("@smithy/HttpBindingNormalizedSchema");
+			identity = HttpBindingNormalizedSchema.identity;
+			bindings;
+			constructor(schema) {
+				super(schema);
+			}
+			static of(schema) {
+				const ns = NormalizedSchema.of(schema);
+				if (ns.identity === HttpBindingNormalizedSchema.identity) return ns;
+				const schemaCache = ns.isMemberSchema() ? ns : ns.getSchema();
+				const cache = typeof schemaCache === "object" && schemaCache !== null ? schemaCache : ns;
+				return cache[HTTP_BINDINGS] ??= new HttpBindingNormalizedSchema(ns);
+			}
+			getHttpBindingLocation(traits) {
+				if (traits.httpPayload) return 36;
+				if (traits.httpLabel) return 33;
+				if (traits.httpHeader) return 38;
+				if (typeof traits.httpPrefixHeaders === "string") return 39;
+				if (traits.httpQuery) return 34;
+				if (traits.httpQueryParams) return 35;
+				if (traits.httpResponseCode) return 37;
+				return 32;
+			}
+			getHttpBindingValue(location, traits, nested = false) {
+				const raw = this.getSchema();
+				const type = typeof raw === "number" ? raw & 255 : this.isListSchema() ? 64 : 255;
+				const slot = location & 7;
+				const media = traits.mediaType ? traits.mediaType === "application/json" || traits.mediaType.endsWith("+json") ? 2 : 1 : 0;
+				const stream = traits.streaming || type === 42 ? this.isStructSchema() ? 2 : 1 : 0;
+				const timestamp = type >= 4 && type <= 7 ? slot >= 6 ? 2 : slot > 0 && slot < 4 ? 1 : 0 : 0;
+				let flags = type | media << 8 | (traits.idempotencyToken ? 1 : 0) << 10 | stream << 11 | (traits.sparse ? 1 : 0) << 13 | timestamp << 14 | (traits.hostLabel ? 1 : 0) << 17 | (location === 36 && typeof raw !== "object" ? 1 : 0) << 18;
+				const category = type & 192;
+				const collectionValue = slot & 2 && (category === 64 || !nested && slot & 1) ? this.getHttpBindingCollectionValue(location, traits) : void 0;
+				const valueType = (collectionValue?.[1] ?? 0) & 255;
+				flags |= (slot >= 6 && (valueType === 4 || valueType === 6) ? 1 : 0) << 16;
+				return [
+					this,
+					flags,
+					collectionValue
+				];
+			}
+			getHttpBindingCollectionValue(location, traits = this.getMergedTraits()) {
+				const valueSchema = HttpBindingNormalizedSchema.of(this.getValueSchema());
+				return valueSchema.getHttpBindingValue(location, {
+					...valueSchema.getMergedTraits(),
+					...traits
+				}, true);
+			}
+			getHttpBindings() {
+				const source = this.getSchema();
+				return typeof source !== "object" || source === null ? EMPTY_BINDINGS : this.bindings ??= buildHttpBindings(this);
+			}
+		};
+		buildHttpBindings = (schema) => {
+			const bodyMemberNames = [];
+			const bodyMemberSchemas = [];
+			const requestBodyMemberNames = [];
+			const requestBodyMemberSchemas = [];
+			const memberBindings = [];
+			const byName = {};
+			const headers = {};
+			const prefixHeaders = [];
+			const responseBindings = {
+				headers,
+				prefixHeaders
+			};
+			const bindings = {
+				request: {
+					memberBindings,
+					byName
+				},
+				response: {
+					bodyMemberNames,
+					bindings: responseBindings
+				}
+			};
+			const { request, response } = bindings;
+			for (const [name, member] of schema.structIterator()) {
+				const bindingSchema = HttpBindingNormalizedSchema.of(member);
+				const traits = bindingSchema.getMergedTraits();
+				const location = bindingSchema.getHttpBindingLocation(traits);
+				const wireName = traits.httpHeader?.toLowerCase() ?? traits.httpPrefixHeaders?.toLowerCase() ?? traits.httpQuery;
+				const value = bindingSchema.getHttpBindingValue(location, traits);
+				const binding = [
+					name,
+					value,
+					location,
+					wireName
+				];
+				if (name === "__proto__") writeKey$1(byName);
+				byName[name] = binding;
+				if (value[1] >> 10 & 1) request.hasIdempotency = true;
+				memberBindings.push(binding);
+				const slot = location & 7;
+				if (slot === 0) {
+					requestBodyMemberNames.push(name);
+					requestBodyMemberSchemas.push(member);
+				}
+				if ((slot & 4) === 0) {
+					bodyMemberNames.push(name);
+					bodyMemberSchemas.push(member);
+				} else if ((slot & 6) === 4) {
+					if (slot & 1) responseBindings.statusCode = binding;
+					else {
+						responseBindings.payload = binding;
+						const type = value[1] & 255;
+						request.contentTypeInstruction = traits.mediaType ?? (type === 0 ? "text/plain" : type === 21 || type === 42 ? "application/octet-stream" : null);
+					}
+				} else if (slot & 1) {
+					request.hasPrefixHeaders = true;
+					prefixHeaders.push(binding);
+				} else {
+					if (wireName === "__proto__") writeKey$1(headers);
+					headers[wireName] = binding;
+				}
+			}
+			if (request.contentTypeInstruction === void 0 && requestBodyMemberNames.length) request.contentTypeInstruction = null;
+			request.syntheticBodySchema = createBodySchema(schema, requestBodyMemberNames, requestBodyMemberSchemas);
+			response.syntheticBodySchema = createBodySchema(schema, bodyMemberNames, bodyMemberSchemas);
+			return bindings;
+		};
+		buildPathSegments = (path) => {
+			const segments = [];
+			let offset = 0;
+			for (const match of path.matchAll(/\{([^{}+]+)(\+)?\}/g)) {
+				if (match.index > offset) segments.push([path.slice(offset, match.index), 0]);
+				segments.push([match[1], match[2] ? 2 : 1]);
+				offset = match.index + match[0].length;
+			}
+			if (segments.length && offset < path.length) segments.push([path.slice(offset), 0]);
+			return segments.length ? segments : void 0;
+		};
+		buildHttpOperationBindings = (schema) => {
+			const { http, endpoint } = translateTraits(schema.traits ?? {});
+			const [path, search] = http?.[1].split("?") ?? [];
+			return [
+				http?.[0],
+				path,
+				search ? [...new URLSearchParams(search)] : [],
+				path ? buildPathSegments(path) : void 0,
+				endpoint?.[0]
+			];
+		};
+		EMPTY_BINDINGS = {
+			request: {
+				memberBindings: [],
+				byName: {}
+			},
+			response: {
+				bodyMemberNames: [],
+				bindings: {
+					headers: {},
+					prefixHeaders: []
+				}
+			}
+		};
+		getHttpOperationBindings = (schema) => schema[HTTP_BINDINGS] ??= buildHttpOperationBindings(schema);
+		createBodySchema = (schema, memberNames, memberSchemas) => {
+			if (!memberNames.length) return;
+			const source = schema.getSchema();
+			const body = [
+				3,
+				source[1],
+				source[2],
+				schema.getMergedTraits(),
+				memberNames,
+				memberSchemas
+			];
+			const required = source[6];
+			const bodyRequired = required && memberNames.reduce((count, name) => count + (source[4].indexOf(name) < required ? 1 : 0), 0);
+			if (bodyRequired) body[6] = bodyRequired;
+			return body;
+		};
+	}));
 	// node_modules/@smithy/core/dist-es/submodules/protocols/SerdeContext.js
 	var SerdeContext;
 	var init_SerdeContext = __esmMin((() => {
@@ -4051,11 +4232,9 @@
 			totalBytesRead += slice.size;
 		}
 	}
-	var init_chunked_blob_reader = __esmMin((() => {}));
 	// node_modules/@smithy/core/dist-es/submodules/checksum/hash-blob-browser/blobHasher.js
 	var blobHasher;
 	var init_blobHasher = __esmMin((() => {
-		init_chunked_blob_reader();
 		blobHasher = async function blobHasher(hashCtor, blob) {
 			const hash = new hashCtor();
 			await blobReader(blob, (chunk) => {
@@ -4147,12 +4326,12 @@
 			}
 		};
 		INIT$2 = [
-			1732584193,
-			4023233417,
-			2562383102,
+			0x67452301,
+			0xefcdab89,
+			0x98badcfe,
 			271733878
 		];
-		M$1 = 4294967295;
+		M$1 = 0xffffffff;
 		S$1 = Uint8Array.of(7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21);
 		T$2 = Array.from({ length: 64 }, (_, i) => Math.abs(Math.sin(i + 1)) * 2 ** 32 >>> 0);
 	}));
@@ -4162,15 +4341,17 @@
 		CRC32_TABLE = /* @__PURE__ */ new Uint32Array(256);
 		for (let i = 0; i < 256; ++i) {
 			let c = i;
-			for (let j = 0; j < 8; ++j) c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
+			for (let j = 0; j < 8; ++j) c = c & 1 ? 0xedb88320 ^ c >>> 1 : c >>> 1;
 			CRC32_TABLE[i] = c >>> 0;
 		}
-		ONES = 4294967295;
+		ONES = 0xffffffff;
 		Crc32Js = class {
 			digestLength = 4;
 			checksum = ONES;
 			update(data) {
-				for (let i = 0; i < data.length; ++i) this.checksum = this.checksum >>> 8 ^ CRC32_TABLE[(this.checksum ^ data[i]) & 255];
+				let checksum = this.checksum;
+				for (let i = 0; i < data.length; ++i) checksum = checksum >>> 8 ^ CRC32_TABLE[(checksum ^ data[i]) & 255];
+				this.checksum = checksum;
 			}
 			digestSync() {
 				return (this.checksum ^ ONES) >>> 0;
@@ -4334,90 +4515,96 @@
 			}
 		};
 		INIT$1 = new Int32Array([
-			1779033703,
-			3144134277,
-			1013904242,
-			2773480762,
-			1359893119,
-			2600822924,
+			0x6a09e667,
+			0xbb67ae85,
+			0x3c6ef372,
+			0xa54ff53a,
+			0x510e527f,
+			0x9b05688c,
 			528734635,
-			1541459225
+			0x5be0cd19
 		]);
 		K$1 = new Int32Array([
-			1116352408,
-			1899447441,
-			3049323471,
-			3921009573,
+			0x428a2f98,
+			0x71374491,
+			0xb5c0fbcf,
+			0xe9b5dba5,
 			961987163,
-			1508970993,
-			2453635748,
-			2870763221,
-			3624381080,
+			0x59f111f1,
+			0x923f82a4,
+			0xab1c5ed5,
+			0xd807aa98,
 			310598401,
 			607225278,
-			1426881987,
-			1925078388,
-			2162078206,
-			2614888103,
-			3248222580,
-			3835390401,
-			4022224774,
-			264347078,
+			0x550c7dc3,
+			0x72be5d74,
+			0x80deb1fe,
+			0x9bdc06a7,
+			0xc19bf174,
+			0xe49b69c1,
+			0xefbe4786,
+			0xfc19dc6,
 			604807628,
 			770255983,
-			1249150122,
-			1555081692,
-			1996064986,
-			2554220882,
-			2821834349,
-			2952996808,
-			3210313671,
-			3336571891,
-			3584528711,
-			113926993,
+			0x4a7484aa,
+			0x5cb0a9dc,
+			0x76f988da,
+			0x983e5152,
+			0xa831c66d,
+			0xb00327c8,
+			0xbf597fc7,
+			0xc6e00bf3,
+			0xd5a79147,
+			0x6ca6351,
 			338241895,
 			666307205,
 			773529912,
-			1294757372,
-			1396182291,
-			1695183700,
-			1986661051,
-			2177026350,
-			2456956037,
-			2730485921,
-			2820302411,
-			3259730800,
-			3345764771,
-			3516065817,
-			3600352804,
-			4094571909,
+			0x4d2c6dfc,
+			0x53380d13,
+			0x650a7354,
+			0x766a0abb,
+			0x81c2c92e,
+			0x92722c85,
+			0xa2bfe8a1,
+			0xa81a664b,
+			0xc24b8b70,
+			0xc76c51a3,
+			0xd192e819,
+			0xd6990624,
+			0xf40e3585,
 			275423344,
 			430227734,
 			506948616,
 			659060556,
 			883997877,
 			958139571,
-			1322822218,
-			1537002063,
-			1747873779,
-			1955562222,
-			2024104815,
-			2227730452,
-			2361852424,
-			2428436474,
-			2756734187,
-			3204031479,
-			3329325298
+			0x4ed8aa4a,
+			0x5b9cca4f,
+			0x682e6ff3,
+			0x748f82ee,
+			0x78a5636f,
+			0x84c87814,
+			0x8cc70208,
+			0x90befffa,
+			0xa4506ceb,
+			0xbef9a3f7,
+			0xc67178f2
 		]);
 	}));
+	// node_modules/@smithy/core/dist-es/submodules/checksum/ShaWebCryptoOptions.js
+	var DEFAULT_OPTIONS, resolveShaWebCryptoOptions;
+	var init_ShaWebCryptoOptions = __esmMin((() => {
+		DEFAULT_OPTIONS = { maxPendingBytes: 8388608 };
+		resolveShaWebCryptoOptions = (options = {}) => ({ maxPendingBytes: options.maxPendingBytes ?? DEFAULT_OPTIONS.maxPendingBytes });
+	}));
 	// node_modules/@smithy/core/dist-es/submodules/checksum/sha256/Sha256WebCrypto.js
-	var digest, sign, importKey, subtle, MAX_PENDING_BYTES, Sha256WebCrypto;
+	var digest, sign, importKey, subtle, Sha256WebCrypto;
 	var init_Sha256WebCrypto = __esmMin((() => {
 		init_index_browser$6();
+		init_ShaWebCryptoOptions();
 		init_Sha256Js();
 		({digest, sign, importKey} = globalThis?.crypto?.subtle ?? {});
 		subtle = typeof digest === "function" && typeof sign === "function" && typeof importKey === "function" ? globalThis.crypto.subtle : void 0;
-		MAX_PENDING_BYTES = 8388608;
 		Sha256WebCrypto = class {
 			digestLength = 32;
 			secret;
@@ -4425,8 +4612,18 @@
 			pendingBytes = 0;
 			fallback;
 			finished = false;
-			constructor(secret) {
+			options;
+			static withOptions(options) {
+				const resolved = resolveShaWebCryptoOptions(options);
+				return class extends this {
+					constructor(secret) {
+						super(secret, resolved);
+					}
+				};
+			}
+			constructor(secret, options) {
 				if (secret) this.secret = toUint8Array(secret);
+				this.options = resolveShaWebCryptoOptions(options);
 			}
 			update(data) {
 				if (this.finished) throw new Error("Attempted to update an already finished HMAC.");
@@ -4436,7 +4633,7 @@
 				}
 				this.pending.push(data.slice());
 				this.pendingBytes += data.byteLength;
-				if (this.pendingBytes >= MAX_PENDING_BYTES) this.switchToFallback();
+				if (this.pendingBytes >= this.options.maxPendingBytes) this.switchToFallback();
 			}
 			async digest() {
 				if (this.fallback) return this.fallback.digest();
@@ -4481,6 +4678,7 @@
 		init_Crc32Js();
 		init_Sha256Js();
 		init_Sha256WebCrypto();
+		init_ShaWebCryptoOptions();
 	}));
 	// node_modules/@smithy/core/dist-es/submodules/event-streams/eventstream-codec/Int64.js
 	function negate$1(bytes) {
@@ -4500,7 +4698,8 @@
 				if (bytes.byteLength !== 8) throw new Error("Int64 buffers must be exactly 8 bytes");
 			}
 			static fromNumber(number) {
-				if (number > 0x8000000000000000 || number < -0x8000000000000000) throw new Error(`${number} is too large (or, if negative, too small) to represent as an Int64`);
+				if (!Number.isFinite(number)) throw new Error(`${number} must be finite to represent as an Int64`);
+				if (number >= 2 ** 63 || number < -(2 ** 63)) throw new Error(`${number} is too large (or, if negative, too small) to represent as an Int64`);
 				const bytes = /* @__PURE__ */ new Uint8Array(8);
 				for (let i = 7, remaining = Math.abs(Math.round(number)); i > -1 && remaining > 0; i--, remaining /= 256) bytes[i] = remaining;
 				if (number < 0) negate$1(bytes);
@@ -4598,9 +4797,13 @@
 			parse(headers) {
 				const out = {};
 				let position = 0;
+				const bytes = (length) => {
+					if (position + length > headers.byteLength) throw new Error("@smithy/core/event-streams - header extends past the end of the header section");
+					return new Uint8Array(headers.buffer, headers.byteOffset + position, length);
+				};
 				while (position < headers.byteLength) {
 					const nameLength = headers.getUint8(position++);
-					const name = this.toUtf8(new Uint8Array(headers.buffer, headers.byteOffset + position, nameLength));
+					const name = this.toUtf8(bytes(nameLength));
 					position += nameLength;
 					switch (headers.getUint8(position++)) {
 						case 0:
@@ -4638,7 +4841,7 @@
 						case 5:
 							out[name] = {
 								type: LONG_TAG,
-								value: new Int64$1(new Uint8Array(headers.buffer, headers.byteOffset + position, 8))
+								value: new Int64$1(bytes(8))
 							};
 							position += 8;
 							break;
@@ -4647,7 +4850,7 @@
 							position += 2;
 							out[name] = {
 								type: BINARY_TAG,
-								value: new Uint8Array(headers.buffer, headers.byteOffset + position, binaryLength)
+								value: bytes(binaryLength)
 							};
 							position += binaryLength;
 							break;
@@ -4656,19 +4859,19 @@
 							position += 2;
 							out[name] = {
 								type: STRING_TAG,
-								value: this.toUtf8(new Uint8Array(headers.buffer, headers.byteOffset + position, stringLength))
+								value: this.toUtf8(bytes(stringLength))
 							};
 							position += stringLength;
 							break;
 						case 8:
 							out[name] = {
 								type: TIMESTAMP_TAG,
-								value: new Date(new Int64$1(new Uint8Array(headers.buffer, headers.byteOffset + position, 8)).valueOf())
+								value: new Date(new Int64$1(bytes(8)).valueOf())
 							};
 							position += 8;
 							break;
 						case 9:
-							const uuidBytes = new Uint8Array(headers.buffer, headers.byteOffset + position, 16);
+							const uuidBytes = bytes(16);
 							position += 16;
 							out[name] = {
 								type: UUID_TAG,
@@ -4927,7 +5130,6 @@
 		};
 		return { [Symbol.asyncIterator]: iterator };
 	}
-	var init_getChunkedStream = __esmMin((() => {}));
 	// node_modules/@smithy/core/dist-es/submodules/event-streams/eventstream-serde-universal/getUnmarshalledStream.js
 	function getUnmarshalledStream(source, options) {
 		const messageUnmarshaller = getMessageUnmarshaller(options.deserializer, options.toUtf8);
@@ -4963,7 +5165,6 @@
 			} else throw Error(`Unrecognizable event type: ${message.headers[":event-type"].value}`);
 		};
 	}
-	var init_getUnmarshalledStream = __esmMin((() => {}));
 	// node_modules/@smithy/core/dist-es/submodules/event-streams/eventstream-serde-universal/EventStreamMarshaller.js
 	var EventStreamMarshaller$1, eventStreamSerdeProvider$1;
 	var init_EventStreamMarshaller = __esmMin((() => {
@@ -4972,8 +5173,6 @@
 		init_MessageEncoderStream();
 		init_SmithyMessageDecoderStream();
 		init_SmithyMessageEncoderStream();
-		init_getChunkedStream();
-		init_getUnmarshalledStream();
 		EventStreamMarshaller$1 = class {
 			eventStreamCodec;
 			utfEncoder;
@@ -5059,11 +5258,20 @@
 		resolveEventStreamSerdeConfig = (input) => Object.assign(input, { eventStreamMarshaller: input.eventStreamSerdeProvider(input) });
 	}));
 	// node_modules/@smithy/core/dist-es/submodules/event-streams/EventStreamSerde.js
+	function toInt64(value) {
+		if (typeof value === "bigint") {
+			const bytes = /* @__PURE__ */ new Uint8Array(8);
+			new DataView(bytes.buffer).setBigInt64(0, value);
+			return new Int64$1(bytes);
+		}
+		return Int64$1.fromNumber(value);
+	}
 	var EventStreamSerde;
 	var init_EventStreamSerde = __esmMin((() => {
 		init_transport();
 		init_schema();
 		init_index_browser$6();
+		init_Int64();
 		EventStreamSerde = class {
 			marshaller;
 			serializer;
@@ -5125,21 +5333,33 @@
 							break;
 						}
 					}
-					const { additionalHeaders, body, eventType, explicitPayloadContentType } = this.writeEventBody(unionMember, unionSchema, event);
+					const { additionalHeaders, body, eventType, explicitPayloadContentType, hasPayload } = this.writeEventBody(unionMember, unionSchema, event);
+					const eventSchema = unionSchema.getMemberSchemas()[unionMember];
 					return {
 						headers: {
-							":event-type": {
-								type: "string",
-								value: eventType
+							...Boolean(eventSchema?.isStructSchema() && eventSchema.getMergedTraits().error) ? {
+								":message-type": {
+									type: "string",
+									value: "exception"
+								},
+								":exception-type": {
+									type: "string",
+									value: eventType
+								}
+							} : {
+								":event-type": {
+									type: "string",
+									value: eventType
+								},
+								":message-type": {
+									type: "string",
+									value: "event"
+								}
 							},
-							":message-type": {
-								type: "string",
-								value: "event"
-							},
-							":content-type": {
+							...hasPayload ? { ":content-type": {
 								type: "string",
 								value: explicitPayloadContentType ?? defaultContentType
-							},
+							} } : {},
 							...additionalHeaders
 						},
 						body
@@ -5173,9 +5393,11 @@
 						if (eventStreamSchema.isStructSchema()) {
 							const out = {};
 							let hasBindings = false;
+							let hasExplicitPayload = false;
 							for (const [name, member] of eventStreamSchema.structIterator()) {
 								const { eventHeader, eventPayload } = member.getMergedTraits();
 								hasBindings = hasBindings || Boolean(eventHeader || eventPayload);
+								hasExplicitPayload = hasExplicitPayload || Boolean(eventPayload);
 								if (eventPayload) {
 									if (member.isBlobSchema()) out[name] = body;
 									else if (member.isStringSchema()) out[name] = (this.serdeContext?.utf8Encoder ?? toUtf8)(body);
@@ -5189,6 +5411,13 @@
 										} else out[name] = value;
 									}
 								}
+							}
+							if (hasBindings && !hasExplicitPayload && body.byteLength > 0) {
+								const implicitPayload = await this.deserializer.read(eventStreamSchema, body);
+								Object.assign(out, {
+									...implicitPayload,
+									...out
+								});
 							}
 							return { [unionMember]: await this.readEventMember(eventStreamSchema, body, hasBindings, out) };
 						}
@@ -5238,6 +5467,7 @@
 				let eventType = unionMember;
 				let explicitPayloadMember = null;
 				let explicitPayloadContentType;
+				let hasPayload = true;
 				const isKnownSchema = (() => {
 					return unionSchema.getSchema()[4].includes(unionMember);
 				})();
@@ -5255,22 +5485,34 @@
 							else if (eventHeader) {
 								const value = event[unionMember][memberName];
 								let type = "binary";
+								let headerValue = value;
 								if (memberSchema.isNumericSchema()) {
-									if ((-2) ** 31 <= value && value <= 2 ** 31 - 1) type = "integer";
-									else type = "long";
+									if ((-2) ** 31 <= value && value <= 2 ** 31 - 1) {
+										type = "integer";
+										headerValue = Number(value);
+									} else {
+										type = "long";
+										headerValue = value == null ? value : toInt64(value);
+									}
 								} else if (memberSchema.isTimestampSchema()) type = "timestamp";
 								else if (memberSchema.isStringSchema()) type = "string";
 								else if (memberSchema.isBooleanSchema()) type = "boolean";
 								if (value != null) {
 									additionalHeaders[memberName] = {
 										type,
-										value
+										value: headerValue
 									};
 									delete event[unionMember][memberName];
 								}
 							}
 						}
-						if (explicitPayloadMember !== null) {
+						let hasPayloadMembers = false;
+						for (const [, memberSchema] of eventSchema.structIterator()) if (!memberSchema.getMergedTraits().eventHeader) {
+							hasPayloadMembers = true;
+							break;
+						}
+						if (!hasPayloadMembers) hasPayload = false;
+						else if (explicitPayloadMember !== null) {
 							const payloadSchema = eventSchema.getMemberSchema(explicitPayloadMember);
 							if (payloadSchema.isBlobSchema()) explicitPayloadContentType = "application/octet-stream";
 							else if (payloadSchema.isStringSchema()) explicitPayloadContentType = "text/plain";
@@ -5279,12 +5521,13 @@
 					} else if (eventSchema.isUnitSchema()) serializer.write(eventSchema, {});
 					else throw new Error("@smithy/core/event-streams - non-struct member not supported in event stream union.");
 				}
-				const messageSerialization = serializer.flush() ?? /* @__PURE__ */ new Uint8Array();
+				const messageSerialization = hasPayload ? serializer.flush() ?? /* @__PURE__ */ new Uint8Array() : /* @__PURE__ */ new Uint8Array();
 				return {
 					body: typeof messageSerialization === "string" ? (this.serdeContext?.utf8Decoder ?? fromUtf8$2)(messageSerialization) : messageSerialization,
 					eventType,
 					explicitPayloadContentType,
-					additionalHeaders
+					additionalHeaders,
+					hasPayload
 				};
 			}
 		};
@@ -5321,8 +5564,6 @@
 		init_EventStreamMarshaller_browser();
 		init_utils$1();
 		init_EventStreamMarshaller();
-		init_getChunkedStream();
-		init_getUnmarshalledStream();
 		init_EventStreamSerdeConfig();
 		init_EventStreamSerde();
 	}));
@@ -5332,6 +5573,7 @@
 		init_transport();
 		init_schema();
 		init_SerdeContext();
+		init_HttpBindingNormalizedSchema();
 		HttpProtocol = class extends SerdeContext {
 			options;
 			compositeErrorRegistry;
@@ -5382,23 +5624,19 @@
 					return request;
 				}
 			}
-			setHostPrefix(request, operationSchema, input) {
+			setHostPrefix(request, operationSchema, input, operation = getHttpOperationBindings(operationSchema)) {
 				if (this.serdeContext?.disableHostPrefix) return;
-				const inputNs = NormalizedSchema.of(operationSchema.input);
-				const opTraits = translateTraits(operationSchema.traits ?? {});
-				if (opTraits.endpoint) {
-					let hostPrefix = opTraits.endpoint?.[0];
-					if (typeof hostPrefix === "string") {
-						for (const [name, member] of inputNs.structIterator()) {
-							if (!member.getMergedTraits().hostLabel) continue;
-							const replacement = input[name];
-							if (typeof replacement !== "string") throw new Error(`@smithy/core/schema - ${name} in input must be a string as hostLabel.`);
-							hostPrefix = hostPrefix.replace(`{${name}}`, replacement);
-						}
-						request.hostname = hostPrefix + request.hostname;
-						if (!isValidHostname(request.hostname)) throw new Error(`[${request.hostname}] is not a valid hostname.`);
-					}
+				const hostPrefix = operation[4];
+				if (typeof hostPrefix !== "string") return;
+				let resolvedHostPrefix = hostPrefix;
+				for (const [name, [, flags]] of HttpBindingNormalizedSchema.of(operationSchema.input).getHttpBindings().request.memberBindings) {
+					if (!(flags >> 17 & 1)) continue;
+					const replacement = input[name];
+					if (typeof replacement !== "string") throw new Error(`@smithy/core/schema - ${name} in input must be a string as hostLabel.`);
+					resolvedHostPrefix = resolvedHostPrefix.replace(`{${name}}`, replacement);
 				}
+				request.hostname = resolvedHostPrefix + request.hostname;
+				if (!isValidHostname(request.hostname)) throw new Error(`[${request.hostname}] is not a valid hostname.`);
 			}
 			deserializeMetadata(output) {
 				return {
@@ -5504,147 +5742,152 @@
 	var HttpBindingProtocol;
 	var init_HttpBindingProtocol = __esmMin((() => {
 		init_transport();
-		init_schema();
 		init_index_browser$6();
+		init_HttpBindingNormalizedSchema();
 		init_HttpProtocol();
 		init_collect_stream_body();
-		init_extended_encode_uri_component();
 		HttpBindingProtocol = class extends HttpProtocol {
 			async serializeRequest(operationSchema, _input, context) {
 				const input = _input && typeof _input === "object" ? _input : {};
-				const serializer = this.serializer;
 				const query = {};
 				const headers = {};
 				const endpoint = await context.endpoint();
-				const ns = NormalizedSchema.of(operationSchema?.input);
-				const payloadMemberNames = [];
-				const payloadMemberSchemas = [];
-				let hasNonHttpBindingMember = false;
-				let payload;
+				const ns = HttpBindingNormalizedSchema.of(operationSchema?.input);
+				const bindings = ns.getHttpBindings().request;
+				const operation = getHttpOperationBindings(operationSchema);
 				const request = new HttpRequest({
-					protocol: "",
-					hostname: "",
-					port: void 0,
-					path: "",
-					fragment: void 0,
 					query,
-					headers,
-					body: void 0
+					headers
 				});
 				if (endpoint) {
 					this.updateServiceEndpoint(request, endpoint);
-					this.setHostPrefix(request, operationSchema, input);
-					const opTraits = translateTraits(operationSchema.traits);
-					if (opTraits.http) {
-						request.method = opTraits.http[0];
-						const [path, search] = opTraits.http[1].split("?");
-						if (request.path == "/") request.path = path;
-						else request.path += path;
-						const traitSearchParams = new URLSearchParams(search ?? "");
-						for (const [key, value] of traitSearchParams) query[key] = value;
+					this.setHostPrefix(request, operationSchema, input, operation);
+					const [method, path, staticQuery] = operation;
+					if (method) {
+						request.method = method;
+						request.path = request.path === "/" ? path : request.path + path;
+						for (const [key, value] of staticQuery) query[key] = value;
 					}
 				}
-				for (const [memberName, memberNs] of ns.structIterator()) {
-					const memberTraits = memberNs.getMergedTraits() ?? {};
-					const inputMemberValue = input[memberName];
-					if (inputMemberValue == null && !memberNs.isIdempotencyToken()) {
-						if (memberTraits.httpLabel) {
-							if (request.path.includes(`{${memberName}+}`) || request.path.includes(`{${memberName}}`)) throw new Error(`No value provided for input HTTP label: ${memberName}.`);
-						}
-						continue;
-					}
-					if (memberTraits.httpPayload) {
-						if (memberNs.isStreaming()) {
-							if (memberNs.isStructSchema()) {
-								if (input[memberName]) payload = await this.serializeEventStream({
-									eventStream: input[memberName],
-									requestSchema: ns
-								});
-							} else payload = inputMemberValue;
-						} else {
-							serializer.write(memberNs, inputMemberValue);
-							payload = serializer.flush();
-						}
-					} else if (memberTraits.httpLabel) {
-						serializer.write(memberNs, inputMemberValue);
-						const replacement = serializer.flush();
-						if (request.path.includes(`{${memberName}+}`)) request.path = request.path.replace(`{${memberName}+}`, replacement.split("/").map(extendedEncodeURIComponent).join("/"));
-						else if (request.path.includes(`{${memberName}}`)) request.path = request.path.replace(`{${memberName}}`, extendedEncodeURIComponent(replacement));
-					} else if (memberTraits.httpHeader) {
-						serializer.write(memberNs, inputMemberValue);
-						headers[memberTraits.httpHeader.toLowerCase()] = String(serializer.flush());
-					} else if (typeof memberTraits.httpPrefixHeaders === "string") for (const key in inputMemberValue) {
-						if (!hasOwn(inputMemberValue, key)) continue;
-						const val = inputMemberValue[key];
-						const amalgam = memberTraits.httpPrefixHeaders + key;
-						serializer.write([memberNs.getValueSchema(), { httpHeader: amalgam }], val);
-						headers[amalgam.toLowerCase()] = serializer.flush();
-					}
-					else if (memberTraits.httpQuery || memberTraits.httpQueryParams) this.serializeQuery(memberNs, inputMemberValue, query);
-					else {
-						hasNonHttpBindingMember = true;
-						payloadMemberNames.push(memberName);
-						payloadMemberSchemas.push(memberNs);
-					}
-				}
-				if (hasNonHttpBindingMember && input) {
-					const [namespace, name] = (ns.getName(true) ?? "#Unknown").split("#");
-					const requiredMembers = ns.getSchema()[6];
-					const payloadSchema = [
-						3,
-						namespace,
-						name,
-						ns.getMergedTraits(),
-						payloadMemberNames,
-						payloadMemberSchemas,
-						void 0
-					];
-					if (requiredMembers) payloadSchema[6] = requiredMembers;
-					else payloadSchema.pop();
-					serializer.write(payloadSchema, input);
-					payload = serializer.flush();
-				}
-				request.headers = headers;
 				request.query = query;
-				request.body = payload;
+				const eventStream = this.serializeHttpBindings(input, request, bindings, operation);
+				if (eventStream) request.body = await this.serializeEventStream({
+					eventStream,
+					requestSchema: ns
+				});
 				return request;
 			}
-			serializeQuery(ns, data, query) {
+			serializeHttpBindings(input, request, bindings, operation) {
 				const serializer = this.serializer;
-				const traits = ns.getMergedTraits();
-				if (traits.httpQueryParams) {
-					for (const key in data) {
-						if (!hasOwn(data, key)) continue;
-						if (!(key in query)) {
-							const val = data[key];
-							const valueSchema = ns.getValueSchema();
-							Object.assign(valueSchema.getMergedTraits(), {
-								...traits,
-								httpQuery: key,
-								httpQueryParams: void 0
-							});
-							this.serializeQuery(valueSchema, val, query);
+				const directSerializer = typeof serializer.writeCodec === "function" ? serializer : void 0;
+				const query = request.query;
+				const headers = request.headers;
+				const bodySchema = bindings.syntheticBodySchema;
+				let hasBodyValue = false;
+				let payload;
+				let eventStream;
+				let labels;
+				const names = Object.getOwnPropertyNames(input);
+				const prototype = Object.getPrototypeOf(input);
+				const sparse = (prototype === Object.prototype || prototype === null) && !bindings.hasIdempotency && !bindings.hasPrefixHeaders && names.length * 2 < bindings.memberBindings.length;
+				const length = sparse ? names.length : bindings.memberBindings.length;
+				for (let i = 0; i < length; ++i) {
+					const binding = sparse ? hasOwn(bindings.byName, names[i]) ? bindings.byName[names[i]] : void 0 : bindings.memberBindings[i];
+					if (!binding) continue;
+					const value = binding[1];
+					const memberName = binding[0];
+					const memberNs = value[0];
+					const flags = value[1];
+					const collectionValue = value[2];
+					const location = binding[2];
+					const wireName = binding[3];
+					const inputMemberValue = input[memberName];
+					if (inputMemberValue == null && !(flags >> 10 & 1)) continue;
+					if (location === 36) {
+						const stream = flags >> 11 & 3;
+						if (stream) {
+							if (stream === 2) eventStream = inputMemberValue || void 0;
+							else payload = inputMemberValue;
+						} else {
+							if (directSerializer) directSerializer.writeCodec(memberNs, inputMemberValue);
+							else serializer.write(memberNs, inputMemberValue);
+							payload = serializer.flush();
 						}
+					} else if (location === 33 || location === 38) {
+						const serialized = this.serializeHttpValue(value, inputMemberValue, location, directSerializer);
+						if (location === 33) (labels ??= Object.create(null))[memberName] = serialized;
+						else headers[wireName] = serialized;
+					} else if (location === 39) for (const key in inputMemberValue) {
+						if (!hasOwn(inputMemberValue, key)) continue;
+						const amalgam = wireName + key;
+						headers[amalgam.toLowerCase()] = this.serializeHttpValue(collectionValue, inputMemberValue[key], 38, directSerializer, directSerializer ? collectionValue[0] : [collectionValue[0], { httpHeader: amalgam }]);
+					}
+					else if ((location & 62) === 34) this.serializeQuery(value, inputMemberValue, wireName, query, directSerializer);
+					else hasBodyValue = true;
+				}
+				const operationPath = operation[1];
+				const pathSegments = operation[3];
+				if (operationPath && pathSegments && request.path.endsWith(operationPath)) request.path = request.path.slice(0, -operationPath.length) + this.serializePath(pathSegments, labels, bindings);
+				if (hasBodyValue && bodySchema) {
+					if (directSerializer) directSerializer.writeCodec(bodySchema, input);
+					else serializer.write(bodySchema, input);
+					payload = serializer.flush();
+				}
+				request.body = payload;
+				return eventStream;
+			}
+			serializeQuery(value, data, wireName, query, directSerializer) {
+				const [ns, flags, collectionValue] = value;
+				const traits = directSerializer ? void 0 : ns.getMergedTraits();
+				if (wireName === void 0) {
+					for (const key in data) {
+						if (!hasOwn(data, key) || key in query) continue;
+						if (!directSerializer) Object.assign(collectionValue[0].getMergedTraits(), {
+							...traits,
+							httpQuery: key,
+							httpQueryParams: void 0
+						});
+						this.serializeQuery(collectionValue, data[key], key, query, directSerializer);
 					}
 					return;
 				}
-				if (ns.isListSchema()) {
-					const sparse = !!ns.getMergedTraits().sparse;
+				if ((flags & 192) === 64) {
 					const buffer = [];
 					for (const item of data) {
-						serializer.write([ns.getValueSchema(), traits], item);
-						const serializable = serializer.flush();
-						if (sparse || serializable !== void 0) buffer.push(serializable);
+						const serialized = this.serializeHttpValue(collectionValue, item, 34, directSerializer, directSerializer ? collectionValue[0] : [collectionValue[0], traits]);
+						if (flags >> 13 & 1 || serialized !== void 0) buffer.push(serialized);
 					}
-					query[traits.httpQuery] = buffer;
-				} else {
-					serializer.write([ns, traits], data);
-					query[traits.httpQuery] = serializer.flush();
+					query[wireName] = buffer;
+				} else query[wireName] = this.serializeHttpValue(value, data, 34, directSerializer, directSerializer ? ns : [ns, traits]);
+			}
+			serializeHttpValue(value, data, location, directSerializer, schema = value[0]) {
+				const flags = value[1];
+				const type = flags & 255;
+				if (directSerializer && !(flags & 1792) && (type <= 2 || type === 17 || type === 19)) return String(data);
+				if (directSerializer) directSerializer.writeHttpBinding(value, data, location);
+				else this.serializer.write(schema, data);
+				return this.serializer.flush();
+			}
+			serializePath(segments, labels, bindings) {
+				let path = "";
+				for (const [value, kind] of segments) {
+					if (kind === 0) {
+						path += value;
+						continue;
+					}
+					const replacement = labels?.[value];
+					if (replacement === void 0) {
+						if (hasOwn(bindings.byName, value) && bindings.byName[value][2] === 33) throw new Error(`No value provided for input HTTP label: ${value}.`);
+						path += `{${value}${kind === 2 ? "+" : ""}}`;
+					} else path += kind === 2 ? replacement.split("/").map(extendedEncodeURIComponent).join("/") : extendedEncodeURIComponent(replacement);
 				}
+				return path;
 			}
 			async deserializeResponse(operationSchema, context, response) {
 				const deserializer = this.deserializer;
-				const ns = NormalizedSchema.of(operationSchema.output);
+				const directDeserializer = typeof deserializer.readCodec === "function" ? deserializer : void 0;
+				const ns = HttpBindingNormalizedSchema.of(operationSchema.output);
+				const responseBindings = ns.getHttpBindings().response;
 				const dataObject = {};
 				if (response.statusCode >= 300) {
 					const bytes = await collectBody$1(response.body, context);
@@ -5652,76 +5895,68 @@
 					await this.handleError(operationSchema, context, response, dataObject, this.deserializeMetadata(response));
 					throw new Error("@smithy/core/protocols - HTTP Protocol error handler failed to throw.");
 				}
-				for (const header in response.headers) {
-					if (!hasOwn(response.headers, header)) continue;
-					const value = response.headers[header];
-					delete response.headers[header];
-					response.headers[header.toLowerCase()] = value;
-				}
 				const nonHttpBindingMembers = await this.deserializeHttpMessage(ns, context, response, dataObject);
 				if (nonHttpBindingMembers.length) {
 					const bytes = await collectBody$1(response.body, context);
 					if (bytes.byteLength > 0) {
-						const dataFromBody = await deserializer.read(ns, bytes);
+						const dataFromBody = await (directDeserializer ? directDeserializer.readCodec(responseBindings.syntheticBodySchema, bytes) : deserializer.read(responseBindings.syntheticBodySchema, bytes));
 						for (const member of nonHttpBindingMembers) if (dataFromBody[member] != null) dataObject[member] = dataFromBody[member];
 					}
-				} else if (nonHttpBindingMembers.discardResponseBody) await collectBody$1(response.body, context);
+				} else if (!responseBindings.bindings.payload) await collectBody$1(response.body, context);
 				dataObject.$metadata = this.deserializeMetadata(response);
 				return dataObject;
 			}
 			async deserializeHttpMessage(schema, context, response, arg4, arg5) {
-				let dataObject;
-				if (arg4 instanceof Set) dataObject = arg5;
-				else dataObject = arg4;
-				let discardResponseBody = true;
+				const dataObject = arg4 instanceof Set ? arg5 : arg4;
 				const deserializer = this.deserializer;
-				const ns = NormalizedSchema.of(schema);
-				const nonHttpBindingMembers = [];
-				for (const [memberName, memberSchema] of ns.structIterator()) {
-					const memberTraits = memberSchema.getMemberTraits();
-					if (memberTraits.httpPayload) {
-						discardResponseBody = false;
-						if (memberSchema.isStreaming()) {
-							if (memberSchema.isStructSchema()) dataObject[memberName] = await this.deserializeEventStream({
-								response,
-								responseSchema: ns
-							});
-							else dataObject[memberName] = sdkStreamMixin(response.body);
-						} else if (response.body) {
-							const bytes = await collectBody$1(response.body, context);
-							if (bytes.byteLength > 0) dataObject[memberName] = await deserializer.read(memberSchema, bytes);
-						}
-					} else if (memberTraits.httpHeader) {
-						const key = String(memberTraits.httpHeader).toLowerCase();
-						const value = response.headers[key];
-						if (null != value) {
-							if (memberSchema.isListSchema()) {
-								const headerListValueSchema = memberSchema.getValueSchema();
-								headerListValueSchema.getMergedTraits().httpHeader = key;
-								let sections;
-								if (headerListValueSchema.isTimestampSchema() && headerListValueSchema.getSchema() === 4) sections = splitEvery(value, ",", 2);
-								else sections = splitHeader(value);
-								const list = [];
-								for (const section of sections) list.push(await deserializer.read(headerListValueSchema, section.trim()));
-								dataObject[memberName] = list;
-							} else dataObject[memberName] = await deserializer.read(memberSchema, value);
-						}
-					} else if (memberTraits.httpPrefixHeaders !== void 0) {
-						dataObject[memberName] = {};
-						for (const header in response.headers) {
-							if (!hasOwn(response.headers, header)) continue;
-							if (header.startsWith(memberTraits.httpPrefixHeaders)) {
-								const value = response.headers[header];
-								const valueSchema = memberSchema.getValueSchema();
-								valueSchema.getMergedTraits().httpHeader = header;
-								dataObject[memberName][header.slice(memberTraits.httpPrefixHeaders.length)] = await deserializer.read(valueSchema, value);
-							}
-						}
-					} else if (memberTraits.httpResponseCode) dataObject[memberName] = response.statusCode;
-					else nonHttpBindingMembers.push(memberName);
+				const directDeserializer = typeof deserializer.readCodec === "function" ? deserializer : void 0;
+				const ns = HttpBindingNormalizedSchema.of(schema);
+				const { bodyMemberNames, bindings: { payload, statusCode, headers: responseHeaders, prefixHeaders } } = ns.getHttpBindings().response;
+				const headers = response.headers;
+				if (payload) {
+					const [memberName, value] = payload;
+					const [memberSchema, flags] = value;
+					const stream = flags >> 11 & 3;
+					if (stream) {
+						if (stream === 2) dataObject[memberName] = await this.deserializeEventStream({
+							response,
+							responseSchema: ns
+						});
+						else dataObject[memberName] = sdkStreamMixin(response.body);
+					} else if (response.body) {
+						const bytes = await collectBody$1(response.body, context);
+						if (bytes.byteLength > 0) dataObject[memberName] = await (directDeserializer ? directDeserializer.readPayload(value, bytes) : deserializer.read(memberSchema, bytes));
+					}
 				}
-				nonHttpBindingMembers.discardResponseBody = discardResponseBody;
-				return nonHttpBindingMembers;
+				for (const header in headers) {
+					if (!hasOwn(headers, header)) continue;
+					const lower = header.toLowerCase();
+					const headerValue = headers[header];
+					if (lower !== header) {
+						delete headers[header];
+						headers[lower] = headerValue;
+					}
+					const binding = hasOwn(responseHeaders, lower) ? responseHeaders[lower] : void 0;
+					if (!binding) continue;
+					const [memberName, [memberSchema, flags, collectionValue], , wireName] = binding;
+					if (collectionValue) {
+						const sections = flags >> 16 & 1 ? splitEvery(headerValue, ",", 2) : splitHeader(headerValue);
+						const list = [];
+						for (const section of sections) list.push(directDeserializer ? directDeserializer.readHttpBinding(collectionValue, section.trim(), 38) : await deserializer.read([collectionValue[0], { httpHeader: wireName }], section.trim()));
+						dataObject[memberName] = list;
+					} else dataObject[memberName] = directDeserializer ? directDeserializer.readHttpBinding(binding[1], headerValue, 38) : await deserializer.read(memberSchema, headerValue);
+				}
+				for (const [memberName, [, , collectionValue], , wireName] of prefixHeaders) {
+					dataObject[memberName] = {};
+					for (const header in headers) {
+						if (!hasOwn(headers, header)) continue;
+						if (!header.startsWith(wireName)) continue;
+						const headerValue = headers[header];
+						dataObject[memberName][header.slice(wireName.length)] = directDeserializer ? directDeserializer.readHttpBinding(collectionValue, headerValue, 38) : await deserializer.read([collectionValue[0], { httpHeader: header }], headerValue);
+					}
+				}
+				if (statusCode) dataObject[statusCode[0]] = response.statusCode;
+				return bodyMemberNames;
 			}
 		};
 	}));
@@ -5813,22 +6048,12 @@
 			}
 		};
 	}));
-	// node_modules/@smithy/core/dist-es/submodules/protocols/serde/determineTimestampFormat.js
-	function determineTimestampFormat(ns, settings) {
-		if (settings.timestampFormat.useTrait) {
-			if (ns.isTimestampSchema() && (ns.getSchema() === 5 || ns.getSchema() === 6 || ns.getSchema() === 7)) return ns.getSchema();
-		}
-		const { httpLabel, httpPrefixHeaders, httpHeader, httpQuery } = ns.getMergedTraits();
-		return (settings.httpBindings ? typeof httpPrefixHeaders === "string" || Boolean(httpHeader) ? 6 : Boolean(httpQuery) || Boolean(httpLabel) ? 5 : void 0 : void 0) ?? settings.timestampFormat.default;
-	}
-	var init_determineTimestampFormat = __esmMin((() => {}));
 	// node_modules/@smithy/core/dist-es/submodules/protocols/serde/FromStringShapeDeserializer.js
 	var FromStringShapeDeserializer;
 	var init_FromStringShapeDeserializer = __esmMin((() => {
-		init_schema();
 		init_index_browser$6();
+		init_HttpBindingNormalizedSchema();
 		init_SerdeContext();
-		init_determineTimestampFormat();
 		FromStringShapeDeserializer = class extends SerdeContext {
 			settings;
 			constructor(settings) {
@@ -5836,42 +6061,55 @@
 				this.settings = settings;
 			}
 			read(_schema, data) {
-				const ns = NormalizedSchema.of(_schema);
-				if (ns.isListSchema()) return splitHeader(data).map((item) => this.read(ns.getValueSchema(), item));
-				if (ns.isBlobSchema()) return (this.serdeContext?.base64Decoder ?? fromBase64)(data);
-				if (ns.isTimestampSchema()) switch (determineTimestampFormat(ns, this.settings)) {
-					case 5: return _parseRfc3339DateTimeWithOffset(data);
-					case 6: return _parseRfc7231DateTime(data);
-					case 7: return _parseEpochTimestamp(data);
-					default:
-						console.warn("Missing timestamp format, parsing value with Date constructor:", data);
-						return new Date(data);
-				}
-				if (ns.isStringSchema()) {
-					const mediaType = ns.getMergedTraits().mediaType;
-					let intermediateValue = data;
-					if (mediaType) {
-						if (ns.getMergedTraits().httpHeader) intermediateValue = this.base64ToUtf8(intermediateValue);
-						if (mediaType === "application/json" || mediaType.endsWith("+json")) intermediateValue = LazyJsonString.from(intermediateValue);
-						return intermediateValue;
-					}
-				}
-				if (ns.isNumericSchema()) return Number(data);
-				if (ns.isBigIntegerSchema()) return BigInt(data);
-				if (ns.isBigDecimalSchema()) return new NumericValue(data, "bigDecimal");
-				if (ns.isBooleanSchema()) return String(data).toLowerCase() === "true";
-				return data;
+				const ns = HttpBindingNormalizedSchema.of(_schema);
+				const traits = ns.getMergedTraits();
+				const location = ns.getHttpBindingLocation(traits);
+				return this.readHttpBinding(ns.getHttpBindingValue(location, traits), data, location);
 			}
-			base64ToUtf8(base64String) {
-				return (this.serdeContext?.utf8Encoder ?? toUtf8)((this.serdeContext?.base64Decoder ?? fromBase64)(base64String));
+			readHttpBinding([ns, flags, collectionValue], data, location) {
+				const schema = flags & 255;
+				if ((schema & 192) === 64) {
+					collectionValue ??= ns.getHttpBindingCollectionValue(location);
+					return splitHeader(data).map((item) => this.readHttpBinding(collectionValue, item, location));
+				}
+				switch (schema) {
+					case 21:
+					case 42: return (this.serdeContext?.base64Decoder ?? fromBase64)(data);
+					case 4:
+					case 5:
+					case 6:
+					case 7: {
+						const bindingFormat = this.settings.httpBindings ? flags >> 14 & 3 : 0;
+						switch (this.settings.timestampFormat.useTrait && schema > 4 ? schema : bindingFormat ? bindingFormat + 4 : this.settings.timestampFormat.default) {
+							case 5: return _parseRfc3339DateTimeWithOffset(data);
+							case 6: return _parseRfc7231DateTime(data);
+							case 7: return _parseEpochTimestamp(data);
+							default:
+								console.warn("Missing timestamp format, parsing value with Date constructor:", data);
+								return new Date(data);
+						}
+					}
+					case 0: {
+						const media = flags >> 8 & 3;
+						if (!media) return data;
+						let intermediateValue = data;
+						if ((location & 6) === 6) intermediateValue = (this.serdeContext?.utf8Encoder ?? toUtf8)((this.serdeContext?.base64Decoder ?? fromBase64)(intermediateValue));
+						return media === 2 ? LazyJsonString.from(intermediateValue) : intermediateValue;
+					}
+					case 1: return Number(data);
+					case 2: return data.toLowerCase() === "true";
+					case 17: return BigInt(data);
+					case 19: return new NumericValue(data, "bigDecimal");
+					default: return data;
+				}
 			}
 		};
 	}));
 	// node_modules/@smithy/core/dist-es/submodules/protocols/serde/HttpInterceptingShapeDeserializer.js
 	var HttpInterceptingShapeDeserializer;
 	var init_HttpInterceptingShapeDeserializer = __esmMin((() => {
-		init_schema();
 		init_index_browser$6();
+		init_HttpBindingNormalizedSchema();
 		init_SerdeContext();
 		init_FromStringShapeDeserializer();
 		HttpInterceptingShapeDeserializer = class extends SerdeContext {
@@ -5888,31 +6126,36 @@
 				this.serdeContext = serdeContext;
 			}
 			read(schema, data) {
-				const ns = NormalizedSchema.of(schema);
+				const ns = HttpBindingNormalizedSchema.of(schema);
 				const traits = ns.getMergedTraits();
-				const toString = this.serdeContext?.utf8Encoder ?? toUtf8;
-				if (traits.httpHeader || traits.httpResponseCode) return this.stringDeserializer.read(ns, toString(data));
-				if (traits.httpPayload) {
-					if (ns.isBlobSchema()) {
-						const toBytes = this.serdeContext?.utf8Decoder ?? fromUtf8$2;
-						if (typeof data === "string") return toBytes(data);
-						return data;
-					} else if (ns.isStringSchema()) {
-						if ("byteLength" in data) return toString(data);
-						return data;
-					}
+				if (traits.httpHeader || traits.httpResponseCode) {
+					const value = ns.getHttpBindingValue(38, traits);
+					return this.readHttpBinding(value, data, 38);
 				}
-				return this.codecDeserializer.read(ns, data);
+				if (traits.httpPayload) return this.readPayload(ns.getHttpBindingValue(36, traits), data);
+				return this.readCodec(ns, data);
+			}
+			readHttpBinding(binding, data, location) {
+				const value = typeof data === "string" ? data : (this.serdeContext?.utf8Encoder ?? toUtf8)(data);
+				return this.stringDeserializer.readHttpBinding(binding, value, location);
+			}
+			readPayload([schema, flags], data) {
+				const type = flags & 255;
+				if (type === 21 || type === 42) return typeof data === "string" ? (this.serdeContext?.utf8Decoder ?? fromUtf8$2)(data) : data;
+				if (type === 0) return typeof data === "string" ? data : (this.serdeContext?.utf8Encoder ?? toUtf8)(data);
+				return this.readCodec(schema, data);
+			}
+			readCodec(schema, data) {
+				return this.codecDeserializer.read(schema, data);
 			}
 		};
 	}));
 	// node_modules/@smithy/core/dist-es/submodules/protocols/serde/ToStringShapeSerializer.js
 	var ToStringShapeSerializer;
 	var init_ToStringShapeSerializer = __esmMin((() => {
-		init_schema();
 		init_index_browser$6();
+		init_HttpBindingNormalizedSchema();
 		init_SerdeContext();
-		init_determineTimestampFormat();
 		ToStringShapeSerializer = class extends SerdeContext {
 			settings;
 			stringBuffer = "";
@@ -5921,16 +6164,23 @@
 				this.settings = settings;
 			}
 			write(schema, value) {
-				const ns = NormalizedSchema.of(schema);
+				const ns = HttpBindingNormalizedSchema.of(schema);
+				const traits = ns.getMergedTraits();
+				const location = ns.getHttpBindingLocation(traits);
+				this.writeHttpBinding(ns.getHttpBindingValue(location, traits), value, location);
+			}
+			writeHttpBinding([ns, flags, collectionValue], value, location) {
+				const schema = flags & 255;
 				switch (typeof value) {
 					case "object":
 						if (value === null) {
 							this.stringBuffer = "null";
 							return;
 						}
-						if (ns.isTimestampSchema()) {
+						if (schema >= 4 && schema <= 7) {
 							if (!(value instanceof Date)) throw new Error(`@smithy/core/protocols - received non-Date value ${value} when schema expected Date in ${ns.getName(true)}`);
-							switch (determineTimestampFormat(ns, this.settings)) {
+							const bindingFormat = this.settings.httpBindings ? flags >> 14 & 3 : 0;
+							switch (this.settings.timestampFormat.useTrait && schema > 4 ? schema : bindingFormat ? bindingFormat + 4 : this.settings.timestampFormat.default) {
 								case 5:
 									this.stringBuffer = value.toISOString().replace(".000Z", "Z");
 									break;
@@ -5946,18 +6196,20 @@
 							}
 							return;
 						}
-						if (ns.isBlobSchema() && "byteLength" in value) {
+						if ((schema === 21 || schema === 42) && "byteLength" in value) {
 							this.stringBuffer = (this.serdeContext?.base64Encoder ?? toBase64)(value);
 							return;
 						}
-						if (ns.isListSchema() && Array.isArray(value)) {
+						if ((schema & 192) === 64 && Array.isArray(value)) {
+							collectionValue ??= ns.getHttpBindingCollectionValue(location);
+							const valueSchemaType = collectionValue[1] & 255;
+							const isTimestamp = valueSchemaType >= 4 && valueSchemaType <= 7;
 							let buffer = "";
 							for (const item of value) {
-								this.write([ns.getValueSchema(), ns.getMergedTraits()], item);
+								this.writeHttpBinding(collectionValue, item, location);
 								const headerItem = this.flush();
-								const serialized = ns.getValueSchema().isTimestampSchema() ? headerItem : quoteHeader(headerItem);
-								if (buffer !== "") buffer += ", ";
-								buffer += serialized;
+								if (buffer) buffer += ", ";
+								buffer += isTimestamp ? headerItem : quoteHeader(headerItem);
 							}
 							this.stringBuffer = buffer;
 							return;
@@ -5965,19 +6217,16 @@
 						this.stringBuffer = JSON.stringify(value, null, 2);
 						break;
 					case "string":
-						const mediaType = ns.getMergedTraits().mediaType;
+						const media = flags >> 8 & 3;
 						let intermediateValue = value;
-						if (mediaType) {
-							if (mediaType === "application/json" || mediaType.endsWith("+json")) intermediateValue = LazyJsonString.from(intermediateValue);
-							if (ns.getMergedTraits().httpHeader) {
-								this.stringBuffer = (this.serdeContext?.base64Encoder ?? toBase64)(intermediateValue.toString());
-								return;
-							}
+						if (media === 2) intermediateValue = LazyJsonString.from(intermediateValue);
+						if (media && (location & 6) === 6) {
+							this.stringBuffer = (this.serdeContext?.base64Encoder ?? toBase64)(intermediateValue.toString());
+							return;
 						}
 						this.stringBuffer = value;
 						break;
-					default: if (ns.isIdempotencyToken()) this.stringBuffer = generateIdempotencyToken();
-					else this.stringBuffer = String(value);
+					default: this.stringBuffer = flags >> 10 & 1 ? generateIdempotencyToken() : String(value);
 				}
 			}
 			flush() {
@@ -5990,7 +6239,7 @@
 	// node_modules/@smithy/core/dist-es/submodules/protocols/serde/HttpInterceptingShapeSerializer.js
 	var HttpInterceptingShapeSerializer;
 	var init_HttpInterceptingShapeSerializer = __esmMin((() => {
-		init_schema();
+		init_HttpBindingNormalizedSchema();
 		init_ToStringShapeSerializer();
 		HttpInterceptingShapeSerializer = class {
 			codecSerializer;
@@ -6005,14 +6254,21 @@
 				this.stringSerializer.setSerdeContext(serdeContext);
 			}
 			write(schema, value) {
-				const ns = NormalizedSchema.of(schema);
+				const ns = HttpBindingNormalizedSchema.of(schema);
 				const traits = ns.getMergedTraits();
 				if (traits.httpHeader || traits.httpLabel || traits.httpQuery) {
-					this.stringSerializer.write(ns, value);
-					this.buffer = this.stringSerializer.flush();
+					const location = ns.getHttpBindingLocation(traits);
+					this.writeHttpBinding(ns.getHttpBindingValue(location, traits), value, location);
 					return;
 				}
-				return this.codecSerializer.write(ns, value);
+				this.writeCodec(ns, value);
+			}
+			writeHttpBinding(binding, value, location) {
+				this.stringSerializer.writeHttpBinding(binding, value, location);
+				this.buffer = this.stringSerializer.flush();
+			}
+			writeCodec(schema, value) {
+				this.codecSerializer.write(schema, value);
 			}
 			flush() {
 				if (this.buffer !== void 0) {
@@ -6024,6 +6280,15 @@
 			}
 		};
 	}));
+	// node_modules/@smithy/core/dist-es/submodules/protocols/serde/determineTimestampFormat.js
+	function determineTimestampFormat(ns, settings) {
+		if (settings.timestampFormat.useTrait) {
+			const schema = ns.getSchema();
+			if (schema === 5 || schema === 6 || schema === 7) return schema;
+		}
+		const { httpLabel, httpPrefixHeaders, httpHeader, httpQuery } = ns.getMergedTraits();
+		return (settings.httpBindings ? typeof httpPrefixHeaders === "string" || Boolean(httpHeader) ? 6 : Boolean(httpQuery) || Boolean(httpLabel) ? 5 : void 0 : void 0) ?? settings.timestampFormat.default;
+	}
 	// node_modules/@smithy/core/dist-es/submodules/protocols/protocol-http/extensions/httpExtensionConfiguration.js
 	var getHttpHandlerExtensionConfiguration, resolveHttpHandlerRuntimeConfig;
 	var init_httpExtensionConfiguration = __esmMin((() => {
@@ -6359,7 +6624,6 @@
 	var JsonShapeDeserializer2;
 	var init_JsonShapeDeserializer2 = __esmMin((() => {
 		init_dist$2();
-		init_determineTimestampFormat();
 		init_schema();
 		init_index_browser$6();
 		init_ConfigurableSerdeContext$1();
@@ -6435,8 +6699,8 @@
 				}
 				if (ns.isNumericSchema() && typeof value === "string") {
 					switch (value) {
-						case "Infinity": return Infinity;
-						case "-Infinity": return -Infinity;
+						case "Infinity": return 1e400;
+						case "-Infinity": return -1e400;
 						case "NaN": return NaN;
 					}
 					return value;
@@ -6600,7 +6864,6 @@
 	}
 	var encoder, OPEN_BRACE, CLOSE_BRACE, OPEN_BRACKET, CLOSE_BRACKET, QUOTE, COLON, COMMA, BACKSLASH, TRUE, FALSE, NULL, ESCAPE_TABLE, INITIAL_BUFFER_SIZE, JsonShapeSerializer2;
 	var init_JsonShapeSerializer2 = __esmMin((() => {
-		init_determineTimestampFormat();
 		init_schema();
 		init_index_browser$6();
 		init_ConfigurableSerdeContext$1();
@@ -6886,7 +7149,7 @@
 					return;
 				}
 				if (typeof value === "number") {
-					if (Math.abs(value) === Infinity || Number.isNaN(value)) {
+					if (Math.abs(value) === 1e400 || Number.isNaN(value)) {
 						this.writeAsciiQuoted(String(value));
 						return;
 					}
@@ -6971,7 +7234,7 @@
 						let hasSpecials = false;
 						for (let i = 0; i < value.length; ++i) {
 							const v = value[i];
-							if (Number.isNaN(v) || v === Infinity || v === -Infinity || v == null && !sparse) {
+							if (Number.isNaN(v) || v === 1e400 || v === -1e400 || v == null && !sparse) {
 								hasSpecials = true;
 								break;
 							}
@@ -6983,7 +7246,7 @@
 							for (let i = 0; i < value.length; ++i) {
 								const v = value[i];
 								if (v == null && !sparse) continue;
-								if (Number.isNaN(v) || v === Infinity || v === -Infinity) out.push(String(v));
+								if (Number.isNaN(v) || v === 1e400 || v === -1e400) out.push(String(v));
 								else out.push(v);
 							}
 							json = JSON.stringify(out);
@@ -7018,7 +7281,7 @@
 						for (const k in value) {
 							if (!hasOwn(value, k)) continue;
 							const v = value[k];
-							if (Number.isNaN(v) || v === Infinity || v === -Infinity) {
+							if (Number.isNaN(v) || v === 1e400 || v === -1e400) {
 								(modifications ??= {})[k] = v;
 								value[k] = String(v);
 							} else if (v === null && !sparse) {
@@ -7113,7 +7376,6 @@
 		init_HttpInterceptingShapeDeserializer();
 		init_HttpInterceptingShapeSerializer();
 		init_ToStringShapeSerializer();
-		init_determineTimestampFormat();
 		init_SerdeContext();
 		init_dist_es$5();
 		init_httpExtensionConfiguration();
@@ -7130,150 +7392,10 @@
 		init_JsonShapeSerializer2();
 		init_JsonShapeDeserializer2();
 	}));
-	// node_modules/@aws-sdk/core/dist-es/submodules/client/setCredentialFeature.js
-	function setCredentialFeature(credentials, feature, value) {
-		if (!credentials.$source) credentials.$source = {};
-		credentials.$source[feature] = value;
-		return credentials;
-	}
-	var init_setCredentialFeature = __esmMin((() => {}));
-	// node_modules/vite-plugin-node-polyfills/shims/process/dist/index.js
-	function getDefaultExportFromCjs(x) {
-		return x && x.__esModule && Object.prototype.hasOwnProperty.call(x, "default") ? x["default"] : x;
-	}
-	function defaultSetTimout() {
-		throw new Error("setTimeout has not been defined");
-	}
-	function defaultClearTimeout() {
-		throw new Error("clearTimeout has not been defined");
-	}
-	function runTimeout(fun) {
-		if (cachedSetTimeout === setTimeout) return setTimeout(fun, 0);
-		if ((cachedSetTimeout === defaultSetTimout || !cachedSetTimeout) && setTimeout) {
-			cachedSetTimeout = setTimeout;
-			return setTimeout(fun, 0);
-		}
-		try {
-			return cachedSetTimeout(fun, 0);
-		} catch (e) {
-			try {
-				return cachedSetTimeout.call(null, fun, 0);
-			} catch (e) {
-				return cachedSetTimeout.call(this, fun, 0);
-			}
-		}
-	}
-	function runClearTimeout(marker) {
-		if (cachedClearTimeout === clearTimeout) return clearTimeout(marker);
-		if ((cachedClearTimeout === defaultClearTimeout || !cachedClearTimeout) && clearTimeout) {
-			cachedClearTimeout = clearTimeout;
-			return clearTimeout(marker);
-		}
-		try {
-			return cachedClearTimeout(marker);
-		} catch (e) {
-			try {
-				return cachedClearTimeout.call(null, marker);
-			} catch (e) {
-				return cachedClearTimeout.call(this, marker);
-			}
-		}
-	}
-	function cleanUpNextTick() {
-		if (!draining || !currentQueue) return;
-		draining = false;
-		if (currentQueue.length) queue = currentQueue.concat(queue);
-		else queueIndex = -1;
-		if (queue.length) drainQueue();
-	}
-	function drainQueue() {
-		if (draining) return;
-		var timeout = runTimeout(cleanUpNextTick);
-		draining = true;
-		var len = queue.length;
-		while (len) {
-			currentQueue = queue;
-			queue = [];
-			while (++queueIndex < len) if (currentQueue) currentQueue[queueIndex].run();
-			queueIndex = -1;
-			len = queue.length;
-		}
-		currentQueue = null;
-		draining = false;
-		runClearTimeout(timeout);
-	}
-	function Item(fun, array) {
-		this.fun = fun;
-		this.array = array;
-	}
-	function noop$1() {}
-	var browser$5, process, cachedSetTimeout, cachedClearTimeout, queue, draining, currentQueue, queueIndex, browserExports, process$1;
-	var init_dist$1 = __esmMin((() => {
-		browser$5 = { exports: {} };
-		process = browser$5.exports = {};
-		(function() {
-			try {
-				if (typeof setTimeout === "function") cachedSetTimeout = setTimeout;
-				else cachedSetTimeout = defaultSetTimout;
-			} catch (e) {
-				cachedSetTimeout = defaultSetTimout;
-			}
-			try {
-				if (typeof clearTimeout === "function") cachedClearTimeout = clearTimeout;
-				else cachedClearTimeout = defaultClearTimeout;
-			} catch (e) {
-				cachedClearTimeout = defaultClearTimeout;
-			}
-		})();
-		queue = [];
-		draining = false;
-		queueIndex = -1;
-		process.nextTick = function(fun) {
-			var args = new Array(arguments.length - 1);
-			if (arguments.length > 1) for (var i = 1; i < arguments.length; i++) args[i - 1] = arguments[i];
-			queue.push(new Item(fun, args));
-			if (queue.length === 1 && !draining) runTimeout(drainQueue);
-		};
-		Item.prototype.run = function() {
-			this.fun.apply(null, this.array);
-		};
-		process.title = "browser";
-		process.browser = true;
-		process.env = {};
-		process.argv = [];
-		process.version = "";
-		process.versions = {};
-		process.on = noop$1;
-		process.addListener = noop$1;
-		process.once = noop$1;
-		process.off = noop$1;
-		process.removeListener = noop$1;
-		process.removeAllListeners = noop$1;
-		process.emit = noop$1;
-		process.prependListener = noop$1;
-		process.prependOnceListener = noop$1;
-		process.listeners = function(name) {
-			return [];
-		};
-		process.binding = function(name) {
-			throw new Error("process.binding is not supported");
-		};
-		process.cwd = function() {
-			return "/";
-		};
-		process.chdir = function(dir) {
-			throw new Error("process.chdir is not supported");
-		};
-		process.umask = function() {
-			return 0;
-		};
-		browserExports = browser$5.exports;
-		process$1 = /*@__PURE__*/ getDefaultExportFromCjs(browserExports);
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/retry/middleware-retry/isStreamingPayload/isStreamingPayload.browser.js
-	var isStreamingPayload;
-	var init_isStreamingPayload_browser = __esmMin((() => {
-		isStreamingPayload = (request) => request?.body instanceof ReadableStream;
+	// node_modules/@aws-sdk/core/dist-es/submodules/client/middleware-logger/lazyLog.browser.js
+	var lazyLog;
+	var init_lazyLog_browser = __esmMin((() => {
+		lazyLog = (value) => Object.defineProperty(value, "toJSON", { value: () => ({ ...value }) });
 	}));
 	// node_modules/@smithy/core/dist-es/submodules/client/middleware-stack/MiddlewareStack.js
 	var getAllAliases, getMiddlewareNameWithAliases, constructStack, stepWeights, priorityWeights;
@@ -7945,622 +8067,523 @@
 		init_schemaLogFilter();
 		init_client_command_builder();
 	}));
-	// node_modules/@smithy/core/dist-es/submodules/retry/service-error-classification/constants.js
-	var THROTTLING_ERROR_CODES, TRANSIENT_ERROR_CODES, TRANSIENT_ERROR_STATUS_CODES, NODEJS_TIMEOUT_ERROR_CODES, NODEJS_NETWORK_ERROR_CODES;
-	var init_constants$4 = __esmMin((() => {
-		THROTTLING_ERROR_CODES = [
-			"BandwidthLimitExceeded",
-			"EC2ThrottledException",
-			"LimitExceededException",
-			"PriorRequestNotComplete",
-			"ProvisionedThroughputExceededException",
-			"RequestLimitExceeded",
-			"RequestThrottled",
-			"RequestThrottledException",
-			"SlowDown",
-			"ThrottledException",
-			"Throttling",
-			"ThrottlingException",
-			"TooManyRequestsException",
-			"TransactionInProgressException"
-		];
-		TRANSIENT_ERROR_CODES = [
-			"TimeoutError",
-			"RequestTimeout",
-			"RequestTimeoutException"
-		];
-		TRANSIENT_ERROR_STATUS_CODES = [
-			500,
-			502,
-			503,
-			504
-		];
-		NODEJS_TIMEOUT_ERROR_CODES = [
-			"ECONNRESET",
-			"ECONNREFUSED",
-			"EPIPE",
-			"ETIMEDOUT"
-		];
-		NODEJS_NETWORK_ERROR_CODES = [
-			"EHOSTUNREACH",
-			"ENETUNREACH",
-			"ENOTFOUND",
-			"EAI_AGAIN"
-		];
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/retry/service-error-classification/service-error-classification.js
-	function isNodeJsHttp2TransientError(error) {
-		return error.code === "ERR_HTTP2_STREAM_ERROR" && error.message.includes("NGHTTP2_REFUSED_STREAM");
-	}
-	var isRetryableByTrait, isClockSkewCorrectedError, isBrowserNetworkError, isThrottlingError, isTransientError, isServerError;
-	var init_service_error_classification = __esmMin((() => {
-		init_constants$4();
-		isRetryableByTrait = (error) => error?.$retryable !== void 0;
-		isClockSkewCorrectedError = (error) => error.$metadata?.clockSkewCorrected;
-		isBrowserNetworkError = (error) => {
-			const errorMessages = /* @__PURE__ */ new Set([
-				"Failed to fetch",
-				"NetworkError when attempting to fetch resource",
-				"The Internet connection appears to be offline",
-				"Load failed",
-				"Network request failed"
-			]);
-			if (!(error && error instanceof TypeError)) return false;
-			return errorMessages.has(error.message);
-		};
-		isThrottlingError = (error) => error.$metadata?.httpStatusCode === 429 || THROTTLING_ERROR_CODES.includes(error.name) || error.$retryable?.throttling == true;
-		isTransientError = (error, depth = 0) => error?.name !== "AbortError" && (isRetryableByTrait(error) || isClockSkewCorrectedError(error) || error.name === "InvalidSignatureException" && error.message?.includes("Signature expired") || TRANSIENT_ERROR_CODES.includes(error.name) || NODEJS_TIMEOUT_ERROR_CODES.includes(error?.code || "") || NODEJS_NETWORK_ERROR_CODES.includes(error?.code || "") || TRANSIENT_ERROR_STATUS_CODES.includes(error.$metadata?.httpStatusCode || 0) || isBrowserNetworkError(error) || isNodeJsHttp2TransientError(error) || error.cause !== void 0 && depth <= 10 && isTransientError(error.cause, depth + 1));
-		isServerError = (error) => {
-			if (error.$metadata?.httpStatusCode !== void 0) {
-				const statusCode = error.$metadata.httpStatusCode;
-				if (500 <= statusCode && statusCode <= 599 && !isTransientError(error)) return true;
-				return false;
-			}
-			return false;
-		};
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/retry/util-retry/race.js
-	var race, createAbortError, isAbortError;
-	var init_race = __esmMin((() => {
-		race = (promise, signal) => {
-			if (!signal) return promise;
-			let cleanup = () => {};
-			const aborted = new Promise((_, reject) => {
-				const handler = () => reject(createAbortError());
-				if (signal.aborted) handler();
-				else if (typeof signal.addEventListener === "function") {
-					signal.addEventListener("abort", handler, { once: true });
-					cleanup = () => signal.removeEventListener("abort", handler);
-				} else signal.onabort = handler;
-			});
-			return Promise.race([promise, aborted]).finally(cleanup);
-		};
-		createAbortError = () => Object.assign(/* @__PURE__ */ new Error("Request aborted"), { name: "AbortError" });
-		isAbortError = (error) => typeof error === "object" && error !== null && "name" in error && error.name === "AbortError";
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/retry/util-retry/constants.js
-	var MAXIMUM_RETRY_DELAY, INVOCATION_ID_HEADER, REQUEST_HEADER;
-	var init_constants$3 = __esmMin((() => {
-		MAXIMUM_RETRY_DELAY = 2e4;
-		INVOCATION_ID_HEADER = "amz-sdk-invocation-id";
-		REQUEST_HEADER = "amz-sdk-request";
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/retry/middleware-retry/parseRetryAfterHeader.js
-	function parseRetryAfterHeader(response, logger) {
-		if (!HttpResponse.isInstance(response)) return;
-		for (const header in response.headers) {
-			if (!hasOwn(response.headers, header)) continue;
-			const h = header.toLowerCase();
-			if (h === "retry-after") {
-				const retryAfter = response.headers[header];
-				let retryAfterSeconds = NaN;
-				if (retryAfter.endsWith("GMT")) try {
-					retryAfterSeconds = (parseRfc7231DateTime(retryAfter).getTime() - Date.now()) / 1e3;
-				} catch (e) {
-					logger?.trace?.("Failed to parse retry-after header");
-					logger?.trace?.(e);
-				}
-				else if (retryAfter.match(/ GMT, ((\d+)|(\d+\.\d+))$/)) retryAfterSeconds = Number(retryAfter.match(/ GMT, ([\d.]+)$/)?.[1]);
-				else if (retryAfter.match(/^((\d+)|(\d+\.\d+))$/)) retryAfterSeconds = Number(retryAfter);
-				else if (Date.parse(retryAfter) >= Date.now()) retryAfterSeconds = (Date.parse(retryAfter) - Date.now()) / 1e3;
-				if (isNaN(retryAfterSeconds)) return;
-				return new Date(Date.now() + retryAfterSeconds * 1e3);
-			} else if (h === "x-amz-retry-after") {
-				const v = response.headers[header];
-				const backoffMilliseconds = Number(v);
-				if (isNaN(backoffMilliseconds)) {
-					logger?.trace?.(`Failed to parse x-amz-retry-after=${v}`);
-					return;
-				}
-				return new Date(Date.now() + backoffMilliseconds);
-			}
-		}
-	}
-	var init_parseRetryAfterHeader = __esmMin((() => {
-		init_transport();
-		init_protocols$1();
-		init_index_browser$6();
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/retry/middleware-retry/util.js
-	var asSdkError;
-	var init_util = __esmMin((() => {
-		asSdkError = (error) => {
-			if (error instanceof Error) return error;
-			if (error instanceof Object) return Object.assign(/* @__PURE__ */ new Error(), error);
-			if (typeof error === "string") return new Error(error);
-			return /* @__PURE__ */ new Error(`AWS SDK error wrapper for ${error}`);
-		};
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/retry/middleware-retry/retryMiddleware.js
-	function bindRetryMiddleware(isStreamingPayload) {
-		return (options) => (next, context) => async (args) => {
-			let retryStrategy = await options.retryStrategy();
-			const maxAttempts = await options.maxAttempts();
-			const abortSignal = context[SMITHY_CONTEXT_KEY]?.abortSignal;
-			if (isRetryStrategyV2(retryStrategy)) {
-				retryStrategy = retryStrategy;
-				const retryTokenScope = (context["partition_id"] ?? "") + (context.__retryLongPoll ? ":longpoll" : "");
-				let retryToken = await race(retryStrategy.acquireInitialRetryToken(retryTokenScope), abortSignal);
-				let lastError = /* @__PURE__ */ new Error();
-				let attempts = 0;
-				let totalRetryDelay = 0;
-				const { request } = args;
-				const isRequest = HttpRequest.isInstance(request);
-				if (isRequest) request.headers[INVOCATION_ID_HEADER] = v4();
-				while (true) try {
-					if (isRequest) request.headers[REQUEST_HEADER] = `attempt=${attempts + 1}; max=${maxAttempts}`;
-					const { response, output } = await next(args);
-					retryStrategy.recordSuccess(retryToken);
-					output.$metadata.attempts = attempts + 1;
-					output.$metadata.totalRetryDelay = totalRetryDelay;
-					return {
-						response,
-						output
-					};
-				} catch (e) {
-					const retryErrorInfo = getRetryErrorInfo(e, options.logger);
-					lastError = asSdkError(e);
-					if (isRequest && isStreamingPayload(request)) {
-						(context.logger instanceof NoOpLogger ? console : context.logger)?.warn("An error was encountered in a non-retryable streaming request.");
-						throw lastError;
-					}
-					try {
-						retryToken = await race(retryStrategy.refreshRetryTokenForRetry(retryToken, retryErrorInfo), abortSignal);
-					} catch (refreshError) {
-						if (abortSignal?.aborted && isAbortError(refreshError)) throw refreshError;
-						if (!lastError.$metadata) lastError.$metadata = {};
-						lastError.$metadata.attempts = attempts + 1;
-						lastError.$metadata.totalRetryDelay = totalRetryDelay;
-						throw lastError;
-					}
-					attempts = retryToken.getRetryCount();
-					const delay = retryToken.getRetryDelay();
-					totalRetryDelay += (retryToken?.$retryLog?.acquisitionDelay ?? 0) + delay;
-					if (delay > 0) await race(new Promise((resolve) => setTimeout(resolve, delay)), abortSignal);
-				}
-			} else {
-				retryStrategy = retryStrategy;
-				if (retryStrategy?.mode) context.userAgent = [...context.userAgent || [], ["cfg/retry-mode", retryStrategy.mode]];
-				return retryStrategy.retry(next, args);
-			}
-		};
-	}
-	function bindGetRetryPlugin(isStreamingPayload) {
-		const retryMiddleware = bindRetryMiddleware(isStreamingPayload);
-		return (options) => ({ applyToStack: (clientStack) => {
-			clientStack.add(retryMiddleware(options), retryMiddlewareOptions);
-		} });
-	}
-	var isRetryStrategyV2, getRetryErrorInfo, getRetryErrorType, retryMiddlewareOptions;
-	var init_retryMiddleware = __esmMin((() => {
+	// node_modules/@aws-sdk/core/dist-es/submodules/client/middleware-logger/loggerMiddleware.js
+	var bindLoggerMiddleware, loggerMiddlewareOptions, bindGetLoggerPlugin;
+	var init_loggerMiddleware = __esmMin((() => {
 		init_client();
-		init_protocols$1();
-		init_index_browser$6();
-		init_dist_es$5();
-		init_service_error_classification();
-		init_race();
-		init_constants$3();
-		init_parseRetryAfterHeader();
-		init_util();
-		isRetryStrategyV2 = (retryStrategy) => typeof retryStrategy.acquireInitialRetryToken !== "undefined" && typeof retryStrategy.refreshRetryTokenForRetry !== "undefined" && typeof retryStrategy.recordSuccess !== "undefined";
-		getRetryErrorInfo = (error, logger) => {
-			const errorInfo = {
-				error,
-				errorType: getRetryErrorType(error)
-			};
-			const retryAfterHint = parseRetryAfterHeader(error.$response, logger);
-			if (retryAfterHint) errorInfo.retryAfterHint = retryAfterHint;
-			return errorInfo;
+		bindLoggerMiddleware = (lazyLog) => () => (next, context) => async (args) => {
+			const { clientName, commandName, logger } = context;
+			const callLogger = logger && !(logger instanceof NoOpLogger);
+			try {
+				const response = await next(args);
+				if (callLogger) logger.info?.(lazyLog({
+					clientName,
+					commandName,
+					get input() {
+						const input = (context.dynamoDbDocumentClientOptions?.overrideInputFilterSensitiveLog ?? context.inputFilterSensitiveLog)(args.input);
+						Object.defineProperty(this, "input", {
+							enumerable: true,
+							value: input
+						});
+						return input;
+					},
+					get output() {
+						const { $metadata, ...output } = response.output;
+						const filtered = (context.dynamoDbDocumentClientOptions?.overrideOutputFilterSensitiveLog ?? context.outputFilterSensitiveLog)(output);
+						Object.defineProperty(this, "output", {
+							enumerable: true,
+							value: filtered
+						});
+						return filtered;
+					},
+					metadata: response.output.$metadata
+				}));
+				return response;
+			} catch (error) {
+				if (callLogger) {
+					const { dynamoDbDocumentClientOptions = {} } = context;
+					const inputFilterSensitiveLog = dynamoDbDocumentClientOptions.overrideInputFilterSensitiveLog ?? context.inputFilterSensitiveLog;
+					logger.error?.({
+						clientName,
+						commandName,
+						input: inputFilterSensitiveLog(args.input),
+						error,
+						metadata: error.$metadata
+					});
+				}
+				throw error;
+			}
 		};
-		getRetryErrorType = (error) => {
-			if (isThrottlingError(error)) return "THROTTLING";
-			if (isTransientError(error)) return "TRANSIENT";
-			if (isServerError(error)) return "SERVER_ERROR";
-			return "CLIENT_ERROR";
-		};
-		retryMiddlewareOptions = {
-			name: "retryMiddleware",
-			tags: ["RETRY"],
-			step: "finalizeRequest",
-			priority: "high",
+		loggerMiddlewareOptions = {
+			name: "loggerMiddleware",
+			tags: ["LOGGER"],
+			step: "initialize",
 			override: true
 		};
+		bindGetLoggerPlugin = (loggerMiddleware) => (options) => ({ applyToStack: (clientStack) => {
+			clientStack.add(loggerMiddleware(), loggerMiddlewareOptions);
+		} });
 	}));
-	// node_modules/@smithy/core/dist-es/submodules/retry/util-retry/DefaultRateLimiter.js
-	var DefaultRateLimiter;
-	var init_DefaultRateLimiter = __esmMin((() => {
-		init_service_error_classification();
-		DefaultRateLimiter = class DefaultRateLimiter {
-			static setTimeoutFn = (fn, delay) => setTimeout(fn, delay);
-			beta;
-			minCapacity;
-			minFillRate;
-			scaleConstant;
-			smooth;
-			enabled = false;
-			availableTokens = 0;
-			lastMaxRate = 0;
-			measuredTxRate = 0;
-			requestCount = 0;
-			fillRate;
-			lastThrottleTime;
-			lastTimestamp = 0;
-			lastTxRateBucket;
-			maxCapacity;
-			timeWindow = 0;
-			constructor(options) {
-				this.beta = options?.beta ?? .7;
-				this.minCapacity = options?.minCapacity ?? 1;
-				this.minFillRate = options?.minFillRate ?? .5;
-				this.scaleConstant = options?.scaleConstant ?? .4;
-				this.smooth = options?.smooth ?? .8;
-				this.lastThrottleTime = this.getCurrentTimeInSeconds();
-				this.lastTxRateBucket = Math.floor(this.getCurrentTimeInSeconds());
-				this.fillRate = this.minFillRate;
-				this.maxCapacity = this.minCapacity;
-			}
-			async getSendToken() {
-				return this.acquireTokenBucket(1);
-			}
-			updateClientSendingRate(response) {
-				let calculatedRate;
-				this.updateMeasuredRate();
-				const retryErrorInfo = response;
-				if (retryErrorInfo?.errorType === "THROTTLING" || isThrottlingError(retryErrorInfo?.error ?? response)) {
-					const rateToUse = !this.enabled ? this.measuredTxRate : Math.min(this.measuredTxRate, this.fillRate);
-					this.lastMaxRate = rateToUse;
-					this.calculateTimeWindow();
-					this.lastThrottleTime = this.getCurrentTimeInSeconds();
-					calculatedRate = this.cubicThrottle(rateToUse);
-					this.enableTokenBucket();
-				} else {
-					this.calculateTimeWindow();
-					calculatedRate = this.cubicSuccess(this.getCurrentTimeInSeconds());
-				}
-				const newRate = Math.min(calculatedRate, 2 * this.measuredTxRate);
-				this.updateTokenBucketRate(newRate);
-			}
-			getCurrentTimeInSeconds() {
-				return Date.now() / 1e3;
-			}
-			async acquireTokenBucket(amount) {
-				if (!this.enabled) return;
-				this.refillTokenBucket();
-				while (amount > this.availableTokens) {
-					const delay = (amount - this.availableTokens) / this.fillRate * 1e3;
-					await new Promise((resolve) => DefaultRateLimiter.setTimeoutFn(resolve, delay));
-					this.refillTokenBucket();
-				}
-				this.availableTokens = this.availableTokens - amount;
-			}
-			refillTokenBucket() {
-				const timestamp = this.getCurrentTimeInSeconds();
-				if (!this.lastTimestamp) {
-					this.lastTimestamp = timestamp;
-					return;
-				}
-				const fillAmount = (timestamp - this.lastTimestamp) * this.fillRate;
-				this.availableTokens = Math.min(this.maxCapacity, this.availableTokens + fillAmount);
-				this.lastTimestamp = timestamp;
-			}
-			calculateTimeWindow() {
-				this.timeWindow = this.getPrecise(Math.pow(this.lastMaxRate * (1 - this.beta) / this.scaleConstant, 1 / 3));
-			}
-			cubicThrottle(rateToUse) {
-				return this.getPrecise(rateToUse * this.beta);
-			}
-			cubicSuccess(timestamp) {
-				return this.getPrecise(this.scaleConstant * Math.pow(timestamp - this.lastThrottleTime - this.timeWindow, 3) + this.lastMaxRate);
-			}
-			enableTokenBucket() {
-				this.enabled = true;
-			}
-			updateTokenBucketRate(newRate) {
-				this.refillTokenBucket();
-				this.fillRate = Math.max(newRate, this.minFillRate);
-				this.maxCapacity = Math.max(newRate, this.minCapacity);
-				this.availableTokens = Math.min(this.availableTokens, this.maxCapacity);
-			}
-			updateMeasuredRate() {
-				const t = this.getCurrentTimeInSeconds();
-				const timeBucket = Math.floor(t * 2) / 2;
-				this.requestCount++;
-				if (timeBucket > this.lastTxRateBucket) {
-					const currentRate = this.requestCount / (timeBucket - this.lastTxRateBucket);
-					this.measuredTxRate = this.getPrecise(currentRate * this.smooth + this.measuredTxRate * (1 - this.smooth));
-					this.requestCount = 0;
-					this.lastTxRateBucket = timeBucket;
-				}
-			}
-			getPrecise(num) {
-				return parseFloat(num.toFixed(8));
-			}
-		};
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/retry/util-retry/retries-2026-config.js
-	var Retry;
-	var init_retries_2026_config = __esmMin((() => {
-		init_dist$1();
-		Retry = class Retry {
-			static v2026 = typeof process$1 !== "undefined" && process$1.env?.SMITHY_NEW_RETRIES_2026 === "true";
-			static delay() {
-				return Retry.v2026 ? 50 : 100;
-			}
-			static throttlingDelay() {
-				return Retry.v2026 ? 1e3 : 500;
-			}
-			static cost() {
-				return Retry.v2026 ? 14 : 5;
-			}
-			static throttlingCost() {
-				return Retry.v2026 ? 5 : 10;
-			}
-			static modifiedCostType() {
-				return Retry.v2026 ? "THROTTLING" : "TRANSIENT";
-			}
-		};
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/retry/util-retry/DefaultRetryBackoffStrategy.js
-	var DefaultRetryBackoffStrategy;
-	var init_DefaultRetryBackoffStrategy = __esmMin((() => {
-		init_constants$3();
-		init_retries_2026_config();
-		DefaultRetryBackoffStrategy = class {
-			x = Retry.delay();
-			computeNextBackoffDelay(i) {
-				const t_i = Math.random() * Math.min(this.x * 2 ** i, MAXIMUM_RETRY_DELAY);
-				return Math.floor(t_i);
-			}
-			setDelayBase(delay) {
-				this.x = delay;
-			}
-		};
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/retry/util-retry/DefaultRetryToken.js
-	var DefaultRetryToken;
-	var init_DefaultRetryToken = __esmMin((() => {
-		init_constants$3();
-		DefaultRetryToken = class {
-			delay;
-			count;
-			cost;
-			longPoll;
-			$retryLog = { acquisitionDelay: 0 };
-			constructor(delay, count, cost, longPoll) {
-				this.delay = delay;
-				this.count = count;
-				this.cost = cost;
-				this.longPoll = longPoll;
-			}
-			getRetryCount() {
-				return this.count;
-			}
-			getRetryDelay() {
-				return Math.min(MAXIMUM_RETRY_DELAY, this.delay);
-			}
-			getRetryCost() {
-				return this.cost;
-			}
-			isLongPoll() {
-				return this.longPoll;
-			}
-		};
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/retry/util-retry/config.js
-	var RETRY_MODES, DEFAULT_RETRY_MODE;
-	var init_config = __esmMin((() => {
-		(function(RETRY_MODES) {
-			RETRY_MODES["STANDARD"] = "standard";
-			RETRY_MODES["ADAPTIVE"] = "adaptive";
-		})(RETRY_MODES || (RETRY_MODES = {}));
-		DEFAULT_RETRY_MODE = RETRY_MODES.STANDARD;
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/retry/util-retry/StandardRetryStrategy.js
-	var refusal, StandardRetryStrategy;
-	var init_StandardRetryStrategy = __esmMin((() => {
-		init_DefaultRetryBackoffStrategy();
-		init_DefaultRetryToken();
-		init_config();
-		init_constants$3();
-		init_retries_2026_config();
-		refusal = {
-			incompatible: 1,
-			attempts: 2,
-			capacity: 3
-		};
-		StandardRetryStrategy = class {
-			mode = RETRY_MODES.STANDARD;
-			retryBackoffStrategy;
-			capacity = 500;
-			maxAttemptsProvider;
-			baseDelay;
-			constructor(arg1) {
-				if (typeof arg1 === "number") this.maxAttemptsProvider = async () => arg1;
-				else if (typeof arg1 === "function") this.maxAttemptsProvider = arg1;
-				else if (arg1 && typeof arg1 === "object") {
-					this.maxAttemptsProvider = async () => arg1.maxAttempts;
-					this.baseDelay = arg1.baseDelay;
-					this.retryBackoffStrategy = arg1.backoff;
-				}
-				this.maxAttemptsProvider ??= async () => 3;
-				this.baseDelay ??= Retry.delay();
-				this.retryBackoffStrategy ??= new DefaultRetryBackoffStrategy();
-			}
-			async acquireInitialRetryToken(retryTokenScope) {
-				return new DefaultRetryToken(Retry.delay(), 0, void 0, Retry.v2026 && retryTokenScope.includes(":longpoll"));
-			}
-			async refreshRetryTokenForRetry(token, errorInfo) {
-				const maxAttempts = await this.getMaxAttempts();
-				const retryCode = this.retryCode(token, errorInfo, maxAttempts);
-				const shouldRetry = retryCode === 0;
-				const isLongPoll = token.isLongPoll?.();
-				if (shouldRetry || isLongPoll) {
-					const errorType = errorInfo.errorType;
-					this.retryBackoffStrategy.setDelayBase(errorType === "THROTTLING" ? Retry.throttlingDelay() : this.baseDelay);
-					const delayFromErrorType = this.retryBackoffStrategy.computeNextBackoffDelay(token.getRetryCount());
-					let retryDelay = delayFromErrorType;
-					if (errorInfo.retryAfterHint instanceof Date) retryDelay = Math.max(delayFromErrorType, Math.min(errorInfo.retryAfterHint.getTime() - Date.now(), delayFromErrorType + 5e3));
-					if (!shouldRetry) {
-						const longPollBackoff = Retry.v2026 && retryCode === refusal.capacity && isLongPoll ? retryDelay : 0;
-						if (longPollBackoff > 0) await new Promise((r) => setTimeout(r, longPollBackoff));
-					} else {
-						const capacityCost = this.getCapacityCost(errorType);
-						this.capacity -= capacityCost;
-						const nextToken = new DefaultRetryToken(0, token.getRetryCount() + 1, capacityCost, token.isLongPoll?.() ?? false);
-						await new Promise((r) => setTimeout(r, retryDelay));
-						nextToken.$retryLog.acquisitionDelay = retryDelay;
-						return nextToken;
-					}
-				}
-				throw new Error("No retry token available");
-			}
-			recordSuccess(token) {
-				this.capacity = Math.min(500, this.capacity + (token.getRetryCost() ?? 1));
-			}
-			getCapacity() {
-				return this.capacity;
-			}
-			async maxAttempts() {
-				return this.maxAttemptsProvider();
-			}
-			async getMaxAttempts() {
-				try {
-					return await this.maxAttemptsProvider();
-				} catch (ignored) {
-					console.warn(`Max attempts provider could not resolve. Using default of 3`);
-					return 3;
-				}
-			}
-			retryCode(tokenToRenew, errorInfo, maxAttempts) {
-				const attempts = tokenToRenew.getRetryCount() + 1;
-				const retryableStatus = this.isRetryableError(errorInfo.errorType) ? 0 : refusal.incompatible;
-				const attemptStatus = attempts < maxAttempts ? 0 : refusal.attempts;
-				const capacityStatus = this.capacity >= this.getCapacityCost(errorInfo.errorType) ? 0 : refusal.capacity;
-				return retryableStatus || attemptStatus || capacityStatus;
-			}
-			getCapacityCost(errorType) {
-				return errorType === Retry.modifiedCostType() ? Retry.throttlingCost() : Retry.cost();
-			}
-			isRetryableError(errorType) {
-				return errorType === "THROTTLING" || errorType === "TRANSIENT";
-			}
-		};
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/retry/util-retry/AdaptiveRetryStrategy.js
-	var AdaptiveRetryStrategy;
-	var init_AdaptiveRetryStrategy = __esmMin((() => {
-		init_DefaultRateLimiter();
-		init_StandardRetryStrategy();
-		init_config();
-		AdaptiveRetryStrategy = class {
-			mode = RETRY_MODES.ADAPTIVE;
-			rateLimiter;
-			standardRetryStrategy;
-			constructor(maxAttemptsProvider, options) {
-				const { rateLimiter } = options ?? {};
-				this.rateLimiter = rateLimiter ?? new DefaultRateLimiter();
-				this.standardRetryStrategy = options ? new StandardRetryStrategy({
-					maxAttempts: typeof maxAttemptsProvider === "number" ? maxAttemptsProvider : 3,
-					...options
-				}) : new StandardRetryStrategy(maxAttemptsProvider);
-			}
-			async acquireInitialRetryToken(retryTokenScope) {
-				const token = await this.standardRetryStrategy.acquireInitialRetryToken(retryTokenScope);
-				await this.rateLimiter.getSendToken();
-				return token;
-			}
-			async refreshRetryTokenForRetry(tokenToRenew, errorInfo) {
-				this.rateLimiter.updateClientSendingRate(errorInfo);
-				const token = await this.standardRetryStrategy.refreshRetryTokenForRetry(tokenToRenew, errorInfo);
-				await this.rateLimiter.getSendToken();
-				return token;
-			}
-			recordSuccess(token) {
-				this.rateLimiter.updateClientSendingRate({});
-				this.standardRetryStrategy.recordSuccess(token);
-			}
-			async maxAttemptsProvider() {
-				return this.standardRetryStrategy.maxAttempts();
-			}
-		};
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/retry/middleware-retry/configurations.js
-	var resolveRetryConfig;
-	var init_configurations$1 = __esmMin((() => {
-		init_client();
-		init_AdaptiveRetryStrategy();
-		init_StandardRetryStrategy();
-		init_config();
-		init_retries_2026_config();
-		resolveRetryConfig = (input, defaults) => {
-			const { retryStrategy, retryMode } = input;
-			const { defaultMaxAttempts = 3, defaultBaseDelay = Retry.delay() } = defaults ?? {};
-			const maxAttemptsProvider = normalizeProvider$1(input.maxAttempts ?? defaultMaxAttempts);
-			let controller = retryStrategy ? Promise.resolve(retryStrategy) : void 0;
-			const getDefault = async () => {
-				const maxAttempts = await maxAttemptsProvider();
-				if (await normalizeProvider$1(retryMode)() === RETRY_MODES.ADAPTIVE) return new AdaptiveRetryStrategy(maxAttemptsProvider, {
-					maxAttempts,
-					baseDelay: defaultBaseDelay
-				});
-				return new StandardRetryStrategy({
-					maxAttempts,
-					baseDelay: defaultBaseDelay
-				});
-			};
-			return Object.assign(input, {
-				maxAttempts: maxAttemptsProvider,
-				retryStrategy: () => controller ??= getDefault()
-			});
-		};
-	})), getRetryPlugin;
-	var init_index_browser$3 = __esmMin((() => {
-		init_isStreamingPayload_browser();
-		init_retryMiddleware();
-		init_service_error_classification();
-		init_AdaptiveRetryStrategy();
-		init_StandardRetryStrategy();
-		init_retries_2026_config();
-		init_DefaultRateLimiter();
-		init_config();
-		init_constants$3();
-		init_protocols$1();
-		init_index_browser$6();
-		init_util();
-		init_configurations$1();
-		init_parseRetryAfterHeader();
-		getRetryPlugin = bindGetRetryPlugin(isStreamingPayload);
-	}));
+	// node_modules/@aws-sdk/core/dist-es/submodules/client/setCredentialFeature.js
+	function setCredentialFeature(credentials, feature, value) {
+		if (!credentials.$source) credentials.$source = {};
+		credentials.$source[feature] = value;
+		return credentials;
+	}
 	// node_modules/@aws-sdk/core/dist-es/submodules/client/setFeature.js
 	function setFeature(context, feature, value) {
 		if (!context.__aws_sdk_context) context.__aws_sdk_context = { features: {} };
 		else if (!context.__aws_sdk_context.features) context.__aws_sdk_context.features = {};
 		context.__aws_sdk_context.features[feature] = value;
 	}
-	var init_setFeature = __esmMin((() => {
-		init_dist$1();
+	// node_modules/@aws-sdk/core/dist-es/submodules/client/credentialRequestTimeout.js
+	var CREDENTIAL_REQUEST_TIMEOUT;
+	var init_credentialRequestTimeout = __esmMin((() => {
+		CREDENTIAL_REQUEST_TIMEOUT = 6e4;
+	}));
+	// node_modules/@aws-sdk/core/dist-es/submodules/client/ncDefaultConfigProvider.js
+	var ncDefaultConfigProvider;
+	var init_ncDefaultConfigProvider = __esmMin((() => {
+		init_credentialRequestTimeout();
+		ncDefaultConfigProvider = (defaultConfigProvider) => async () => ({
+			...await defaultConfigProvider(),
+			requestTimeout: CREDENTIAL_REQUEST_TIMEOUT,
+			throwOnRequestTimeout: true
+		});
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/config/property-provider/ProviderError.js
+	var ProviderError;
+	var init_ProviderError = __esmMin((() => {
+		ProviderError = class ProviderError extends Error {
+			name = "ProviderError";
+			tryNextLink;
+			constructor(message, options = true) {
+				let logger;
+				let tryNextLink = true;
+				if (typeof options === "boolean") {
+					logger = void 0;
+					tryNextLink = options;
+				} else if (options != null && typeof options === "object") {
+					logger = options.logger;
+					tryNextLink = options.tryNextLink ?? true;
+				}
+				super(message);
+				this.tryNextLink = tryNextLink;
+				Object.setPrototypeOf(this, ProviderError.prototype);
+				logger?.debug?.(`@smithy/property-provider ${tryNextLink ? "->" : "(!)"} ${message}`);
+			}
+			static from(error, options = true) {
+				return Object.assign(new this(error.message, options), error);
+			}
+		};
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/config/property-provider/CredentialsProviderError.js
+	var CredentialsProviderError;
+	var init_CredentialsProviderError = __esmMin((() => {
+		init_ProviderError();
+		CredentialsProviderError = class CredentialsProviderError extends ProviderError {
+			name = "CredentialsProviderError";
+			constructor(message, options = true) {
+				super(message, options);
+				Object.setPrototypeOf(this, CredentialsProviderError.prototype);
+			}
+		};
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/config/property-provider/memoize.js
+	var memoize;
+	var init_memoize = __esmMin((() => {
+		memoize = (provider, isExpired, requiresRefresh) => {
+			let resolved;
+			let pending;
+			let hasResult;
+			let isConstant = false;
+			const coalesceProvider = async () => {
+				if (!pending) pending = provider();
+				try {
+					resolved = await pending;
+					hasResult = true;
+					isConstant = false;
+				} finally {
+					pending = void 0;
+				}
+				return resolved;
+			};
+			if (isExpired === void 0) return async (options) => {
+				if (!hasResult || options?.forceRefresh) resolved = await coalesceProvider();
+				return resolved;
+			};
+			return async (options) => {
+				if (!hasResult || options?.forceRefresh) resolved = await coalesceProvider();
+				if (isConstant) return resolved;
+				if (requiresRefresh && !requiresRefresh(resolved)) {
+					isConstant = true;
+					return resolved;
+				}
+				if (isExpired(resolved)) {
+					await coalesceProvider();
+					return resolved;
+				}
+				return resolved;
+			};
+		};
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/config/config-resolver/regionConfig/checkRegion.js
+	var validRegions, checkRegion;
+	var init_checkRegion = __esmMin((() => {
+		init_transport();
+		validRegions = /* @__PURE__ */ new Set();
+		checkRegion = (region, check = isValidHostLabel) => {
+			if (!validRegions.has(region) && !check(region)) {
+				if (region === "*") console.warn(`@smithy/config-resolver WARN - Please use the caller region instead of "*". See "sigv4a" in https://github.com/aws/aws-sdk-js-v3/blob/main/supplemental-docs/CLIENTS.md.`);
+				else throw new Error(`Region not accepted: region="${region}" is not a valid hostname component.`);
+			} else validRegions.add(region);
+		};
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/config/config-resolver/regionConfig/isFipsRegion.js
+	var isFipsRegion;
+	var init_isFipsRegion = __esmMin((() => {
+		isFipsRegion = (region) => typeof region === "string" && (region.startsWith("fips-") || region.endsWith("-fips"));
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/config/config-resolver/regionConfig/getRealRegion.js
+	var getRealRegion;
+	var init_getRealRegion = __esmMin((() => {
+		init_isFipsRegion();
+		getRealRegion = (region) => isFipsRegion(region) ? ["fips-aws-global", "aws-fips"].includes(region) ? "us-east-1" : region.replace(/fips-(dkr-|prod-)?|-fips/, "") : region;
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/config/config-resolver/regionConfig/resolveRegionConfig.js
+	var resolveRegionConfig;
+	var init_resolveRegionConfig = __esmMin((() => {
+		init_checkRegion();
+		init_getRealRegion();
+		init_isFipsRegion();
+		resolveRegionConfig = (input) => {
+			const { region, useFipsEndpoint } = input;
+			if (!region) throw new Error("Region is missing");
+			return Object.assign(input, {
+				region: async () => {
+					const providedRegion = typeof region === "function" ? await region() : region;
+					const realRegion = getRealRegion(providedRegion);
+					checkRegion(realRegion);
+					return realRegion;
+				},
+				useFipsEndpoint: async () => {
+					const providedRegion = typeof region === "string" ? region : await region();
+					if (isFipsRegion(providedRegion)) return true;
+					return typeof useFipsEndpoint !== "function" ? Promise.resolve(!!useFipsEndpoint) : useFipsEndpoint();
+				}
+			});
+		};
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/config/defaults-mode/constants.js
+	var DEFAULTS_MODE_OPTIONS;
+	var init_constants$5 = __esmMin((() => {
+		DEFAULTS_MODE_OPTIONS = [
+			"in-region",
+			"cross-region",
+			"mobile",
+			"standard",
+			"legacy"
+		];
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/config/defaults-mode/resolveDefaultsModeConfig.browser.js
+	var resolveDefaultsModeConfig, useMobileConfiguration;
+	var init_resolveDefaultsModeConfig_browser = __esmMin((() => {
+		init_memoize();
+		init_constants$5();
+		resolveDefaultsModeConfig = ({ defaultsMode } = {}) => memoize(async () => {
+			const mode = typeof defaultsMode === "function" ? await defaultsMode() : defaultsMode;
+			switch (mode?.toLowerCase()) {
+				case "auto": return Promise.resolve(useMobileConfiguration() ? "mobile" : "standard");
+				case "mobile":
+				case "in-region":
+				case "cross-region":
+				case "standard":
+				case "legacy": return Promise.resolve(mode?.toLocaleLowerCase());
+				case void 0: return Promise.resolve("legacy");
+				default: throw new Error(`Invalid parameter for "defaultsMode", expect ${DEFAULTS_MODE_OPTIONS.join(", ")}, got ${mode}`);
+			}
+		});
+		useMobileConfiguration = () => {
+			const navigator = window?.navigator;
+			if (navigator?.connection) {
+				const { effectiveType, rtt, downlink } = navigator.connection;
+				if (typeof effectiveType === "string" && effectiveType !== "4g" || Number(rtt) > 100 || Number(downlink) < 10) return true;
+			}
+			return navigator?.userAgentData?.mobile || typeof navigator?.maxTouchPoints === "number" && navigator?.maxTouchPoints > 1;
+		};
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/config/index.browser.js
+	var init_index_browser$3 = __esmMin((() => {
+		init_ProviderError();
+		init_CredentialsProviderError();
+		init_memoize();
+		init_client();
+		init_resolveRegionConfig();
+		init_resolveDefaultsModeConfig_browser();
+	}));
+	// node_modules/@aws-sdk/core/dist-es/submodules/client/credential-refresh/classifyCredentialCacheState.js
+	var classifyCredentialCacheState;
+	var init_classifyCredentialCacheState = __esmMin((() => {
+		classifyCredentialCacheState = (credentials, nowMs, windows) => {
+			if (!credentials) return "none";
+			const expiresAtMs = credentials.expiration?.getTime?.();
+			if (expiresAtMs !== void 0) {
+				const remainingMs = expiresAtMs - nowMs;
+				if (remainingMs <= 0) return "expired";
+				if (remainingMs < windows.mandatoryWindow) return "mandatory";
+				if (remainingMs < windows.advisoryWindow) return "advisory";
+			}
+			return "valid";
+		};
+	}));
+	// node_modules/@aws-sdk/core/dist-es/submodules/client/credential-refresh/constants.js
+	var MANDATORY_REFRESH_WINDOW, REFRESH_BACKOFF_MIN, REFRESH_BACKOFF_MAX, REFRESH_BACKOFF_MIN_UPPER_BOUND, UNRECOVERABLE_ERROR_CACHE_MIN, refreshBackoffUpperBoundMs, refreshBackoffMs, unrecoverableErrorCacheMs, selectAdvisoryWindowMs;
+	var init_constants$4 = __esmMin((() => {
+		MANDATORY_REFRESH_WINDOW = 6e4;
+		REFRESH_BACKOFF_MIN = 6e4;
+		REFRESH_BACKOFF_MAX = 6e5;
+		REFRESH_BACKOFF_MIN_UPPER_BOUND = 9e4;
+		UNRECOVERABLE_ERROR_CACHE_MIN = 1e3;
+		refreshBackoffUpperBoundMs = (remainingMs) => Math.max(REFRESH_BACKOFF_MIN_UPPER_BOUND, Math.min(Math.max(remainingMs, 0) / 2, REFRESH_BACKOFF_MAX));
+		refreshBackoffMs = (remainingMs) => REFRESH_BACKOFF_MIN + Math.floor(Math.random() * (refreshBackoffUpperBoundMs(remainingMs) - REFRESH_BACKOFF_MIN));
+		unrecoverableErrorCacheMs = () => UNRECOVERABLE_ERROR_CACHE_MIN + Math.floor(Math.random() * 4e3);
+		selectAdvisoryWindowMs = (lifetimeMs) => {
+			if (lifetimeMs <= 12e5) return 3e5;
+			if (lifetimeMs < 54e5) return 9e5;
+			return 36e5;
+		};
+	}));
+	// node_modules/@aws-sdk/core/dist-es/submodules/client/credential-refresh/Mutex.js
+	var Mutex;
+	var init_Mutex = __esmMin((() => {
+		Mutex = class {
+			held;
+			get isLocked() {
+				return this.held !== void 0;
+			}
+			async runExclusive(task) {
+				while (this.held) await this.held;
+				let release;
+				this.held = new Promise((resolve) => {
+					release = resolve;
+				});
+				try {
+					return await task();
+				} finally {
+					this.held = void 0;
+					release();
+				}
+			}
+		};
+	}));
+	// node_modules/@aws-sdk/core/dist-es/submodules/client/credential-refresh/unrecoverable.js
+	var UNRECOVERABLE, isUnrecoverable;
+	var init_unrecoverable = __esmMin((() => {
+		UNRECOVERABLE = Symbol.for("unrecoverable");
+		isUnrecoverable = (error) => error?.[UNRECOVERABLE] === true;
+	}));
+	// node_modules/@aws-sdk/core/dist-es/submodules/client/credential-refresh/CredentialRefreshLifecycle.js
+	var CredentialRefreshLifecycle;
+	var init_CredentialRefreshLifecycle = __esmMin((() => {
 		init_index_browser$3();
-		Retry.v2026 ||= typeof process$1 === "object" && process$1.env?.AWS_NEW_RETRIES_2026 === "true";
+		init_classifyCredentialCacheState();
+		init_constants$4();
+		init_Mutex();
+		init_unrecoverable();
+		CredentialRefreshLifecycle = class {
+			cached;
+			obtainedWithoutExpiration = false;
+			effectiveAdvisoryWindowMs;
+			nextRefreshAllowedAt;
+			cachedError;
+			cachedErrorExpiresAt;
+			initialFetch;
+			refreshLock = new Mutex();
+			generation = 0;
+			rejectedAccessKeyIds = /* @__PURE__ */ new Set();
+			lastRefreshFailedUnrecoverably = false;
+			source;
+			logger;
+			constructor({ source, logger }) {
+				this.source = source;
+				this.logger = logger;
+			}
+			async getCredentials(options) {
+				const callerRejectedAccessKeyId = options?.rejectedAccessKeyId;
+				if (callerRejectedAccessKeyId !== void 0) this.invalidate({ accessKeyId: callerRejectedAccessKeyId });
+				if (this.cached === void 0) return this.fetchInitialCredentials(options);
+				if (options?.forceRefresh) {
+					const observedGeneration = this.generation;
+					return this.refreshLock.runExclusive(() => this.refreshUnderLock(options, () => this.generation === observedGeneration));
+				}
+				if (this.isStaticCredentials()) return this.cached;
+				if (!this.refreshNeeded()) return this.cached;
+				if (this.refreshRateLimited()) return this.cached;
+				if (!this.mandatoryRefreshNeeded()) {
+					const refresh = () => this.refreshUnderLock(options, () => this.refreshNeeded());
+					if (this.lastRefreshFailedUnrecoverably) return this.refreshUnlessInFlight(refresh, () => this.cached);
+					if (!this.refreshLock.isLocked) this.refreshLock.runExclusive(refresh).catch(() => {});
+					return this.cached;
+				}
+				return this.refreshLock.runExclusive(() => this.refreshUnderLock(options, () => this.mandatoryRefreshNeeded()));
+			}
+			invalidate(rejectedIdentity) {
+				if (this.cached === void 0) return;
+				if (this.cached.accessKeyId !== rejectedIdentity.accessKeyId) return;
+				this.rejectedAccessKeyIds.add(this.cached.accessKeyId);
+				if (this.refreshLock.isLocked) return;
+				const now = Date.now();
+				this.cached = {
+					...this.cached,
+					expiration: new Date(now)
+				};
+				if (this.nextRefreshAllowedAt !== void 0 && this.nextRefreshAllowedAt > now + 9e4) this.nextRefreshAllowedAt = now + refreshBackoffMs(0);
+			}
+			isStaticCredentials() {
+				return this.cached !== void 0 && this.cached.expiration?.getTime?.() === void 0;
+			}
+			currentState() {
+				return classifyCredentialCacheState(this.cached, Date.now(), {
+					advisoryWindow: this.effectiveAdvisoryWindowMs,
+					mandatoryWindow: MANDATORY_REFRESH_WINDOW
+				});
+			}
+			refreshNeeded() {
+				const state = this.currentState();
+				return state === "advisory" || state === "mandatory" || state === "expired";
+			}
+			mandatoryRefreshNeeded() {
+				const state = this.currentState();
+				return state === "mandatory" || state === "expired";
+			}
+			refreshRateLimited() {
+				return this.nextRefreshAllowedAt !== void 0 && Date.now() < this.nextRefreshAllowedAt;
+			}
+			unrecoverableErrorCached() {
+				return this.cachedError !== void 0 && Date.now() < this.cachedErrorExpiresAt;
+			}
+			async refreshUnlessInFlight(refresh, useCached) {
+				if (this.refreshLock.isLocked) return useCached();
+				return this.refreshLock.runExclusive(refresh);
+			}
+			storeCredentials(credentials) {
+				this.cached = credentials;
+				this.rejectedAccessKeyIds.clear();
+				this.generation++;
+				const expiresAtMs = credentials.expiration?.getTime?.();
+				this.obtainedWithoutExpiration = expiresAtMs === void 0;
+				this.effectiveAdvisoryWindowMs = expiresAtMs === void 0 ? void 0 : selectAdvisoryWindowMs(expiresAtMs - Date.now());
+				this.nextRefreshAllowedAt = void 0;
+				this.cachedError = void 0;
+				this.cachedErrorExpiresAt = void 0;
+				this.lastRefreshFailedUnrecoverably = false;
+			}
+			warnRefreshFailed(message) {
+				const logger = this.logger;
+				(!logger || logger.constructor?.name === "NoOpLogger" ? console : logger).warn?.(message);
+			}
+			toSourceOptions(options) {
+				let sourceOptions = options;
+				const cachedAccessKeyId = this.cached?.accessKeyId;
+				if (cachedAccessKeyId !== void 0 && this.rejectedAccessKeyIds.has(cachedAccessKeyId)) sourceOptions = {
+					...sourceOptions,
+					rejectedAccessKeyId: cachedAccessKeyId
+				};
+				const expiresAtMs = this.cached?.expiration?.getTime?.();
+				if (this.cached !== void 0 && (expiresAtMs === void 0 || expiresAtMs > Date.now())) sourceOptions = {
+					...sourceOptions,
+					cachedCredentialsValid: true
+				};
+				return sourceOptions;
+			}
+			enterRefreshBackoff(reason) {
+				const expiresAtMs = this.cached?.expiration?.getTime?.();
+				const remainingMs = expiresAtMs === void 0 ? 1e400 : expiresAtMs - Date.now();
+				const backoffMs = refreshBackoffMs(remainingMs);
+				this.nextRefreshAllowedAt = Date.now() + backoffMs;
+				this.lastRefreshFailedUnrecoverably = false;
+				this.warnRefreshFailed(`Credential refresh failed: ${reason}. The SDK will continue using cached credentials. A refresh of these credentials will be attempted again after ${Math.round(backoffMs / 1e3)} seconds.`);
+			}
+			cacheUnrecoverableError(error) {
+				this.cachedError = error;
+				this.cachedErrorExpiresAt = Date.now() + unrecoverableErrorCacheMs();
+				this.lastRefreshFailedUnrecoverably = true;
+			}
+			async callSourceAndApply(options, hasCachedFallback) {
+				let fresh;
+				let failure;
+				let reason = "the credential source did not return credentials";
+				try {
+					fresh = await this.source(this.toSourceOptions(options));
+				} catch (error) {
+					failure = error;
+					reason = error?.message ?? String(error);
+				}
+				const freshExpiresAtMs = fresh?.expiration?.getTime?.();
+				if (hasCachedFallback && freshExpiresAtMs !== void 0 && freshExpiresAtMs <= Date.now()) {
+					reason = "the credential source returned credentials that have already expired";
+					fresh = void 0;
+				}
+				if (hasCachedFallback && fresh !== void 0 && freshExpiresAtMs === void 0 && !this.obtainedWithoutExpiration) {
+					reason = "the credential source returned credentials without an expiration";
+					fresh = void 0;
+				}
+				if (hasCachedFallback && fresh !== void 0 && this.rejectedAccessKeyIds.has(fresh.accessKeyId)) {
+					reason = "the credential source returned the credentials the service rejected";
+					fresh = void 0;
+				}
+				if (fresh !== void 0) {
+					this.storeCredentials(fresh);
+					return fresh;
+				}
+				if (failure !== void 0 && isUnrecoverable(failure)) {
+					this.cacheUnrecoverableError(failure);
+					throw failure;
+				}
+				if (!hasCachedFallback) throw failure ?? new CredentialsProviderError("The credential source did not return credentials.", {
+					tryNextLink: false,
+					logger: this.logger
+				});
+				const cachedExpiresAtMs = this.cached.expiration?.getTime?.();
+				if (this.rejectedAccessKeyIds.has(this.cached.accessKeyId) && (cachedExpiresAtMs === void 0 || cachedExpiresAtMs > Date.now())) this.cached = {
+					...this.cached,
+					expiration: new Date(Date.now())
+				};
+				this.enterRefreshBackoff(reason);
+				return this.cached;
+			}
+			fetchInitialCredentials(options) {
+				this.initialFetch ??= this.refreshLock.runExclusive(async () => {
+					if (this.cached !== void 0) return this.cached;
+					if (this.unrecoverableErrorCached()) throw this.cachedError;
+					return this.callSourceAndApply(options, false);
+				}).finally(() => {
+					this.initialFetch = void 0;
+				});
+				return this.initialFetch;
+			}
+			async refreshUnderLock(options, stillNeeded) {
+				if (!stillNeeded()) return this.cached;
+				if (this.unrecoverableErrorCached()) throw this.cachedError;
+				if (this.refreshRateLimited()) return this.cached;
+				return this.callSourceAndApply(options, true);
+			}
+		};
+	}));
+	// node_modules/@aws-sdk/core/dist-es/submodules/client/credential-refresh/createCredentialRefreshProvider.js
+	var createCredentialRefreshProvider;
+	var init_createCredentialRefreshProvider = __esmMin((() => {
+		init_CredentialRefreshLifecycle();
+		createCredentialRefreshProvider = (source, options = {}) => {
+			const lifecycle = new CredentialRefreshLifecycle({
+				source,
+				logger: options.logger
+			});
+			const provider = ((callOptions) => lifecycle.getCredentials(callOptions));
+			provider.invalidate = (rejectedIdentity) => lifecycle.invalidate(rejectedIdentity);
+			provider.memoized = true;
+			return provider;
+		};
 	}));
 	// node_modules/@aws-sdk/core/dist-es/submodules/client/middleware-host-header/hostHeaderMiddleware.js
 	function resolveHostHeaderConfig(input) {
@@ -8592,49 +8615,6 @@
 		};
 		getHostHeaderPlugin = (options) => ({ applyToStack: (clientStack) => {
 			clientStack.add(hostHeaderMiddleware(options), hostHeaderMiddlewareOptions);
-		} });
-	}));
-	// node_modules/@aws-sdk/core/dist-es/submodules/client/middleware-logger/loggerMiddleware.js
-	var loggerMiddleware, loggerMiddlewareOptions, getLoggerPlugin;
-	var init_loggerMiddleware = __esmMin((() => {
-		loggerMiddleware = () => (next, context) => async (args) => {
-			try {
-				const response = await next(args);
-				const { clientName, commandName, logger, dynamoDbDocumentClientOptions = {} } = context;
-				const { overrideInputFilterSensitiveLog, overrideOutputFilterSensitiveLog } = dynamoDbDocumentClientOptions;
-				const inputFilterSensitiveLog = overrideInputFilterSensitiveLog ?? context.inputFilterSensitiveLog;
-				const outputFilterSensitiveLog = overrideOutputFilterSensitiveLog ?? context.outputFilterSensitiveLog;
-				const { $metadata, ...outputWithoutMetadata } = response.output;
-				logger?.info?.({
-					clientName,
-					commandName,
-					input: inputFilterSensitiveLog(args.input),
-					output: outputFilterSensitiveLog(outputWithoutMetadata),
-					metadata: $metadata
-				});
-				return response;
-			} catch (error) {
-				const { clientName, commandName, logger, dynamoDbDocumentClientOptions = {} } = context;
-				const { overrideInputFilterSensitiveLog } = dynamoDbDocumentClientOptions;
-				const inputFilterSensitiveLog = overrideInputFilterSensitiveLog ?? context.inputFilterSensitiveLog;
-				logger?.error?.({
-					clientName,
-					commandName,
-					input: inputFilterSensitiveLog(args.input),
-					error,
-					metadata: error.$metadata
-				});
-				throw error;
-			}
-		};
-		loggerMiddlewareOptions = {
-			name: "loggerMiddleware",
-			tags: ["LOGGER"],
-			step: "initialize",
-			override: true
-		};
-		getLoggerPlugin = (options) => ({ applyToStack: (clientStack) => {
-			clientStack.add(loggerMiddleware(), loggerMiddlewareOptions);
 		} });
 	}));
 	// node_modules/@aws-sdk/core/dist-es/submodules/client/middleware-recursion-detection/getRecursionDetectionPlugin.browser.js
@@ -8891,7 +8871,7 @@
 			}
 		});
 	}
-	var init_configurations = __esmMin((() => {
+	var init_configurations$1 = __esmMin((() => {
 		init_dist_es$4();
 	}));
 	// node_modules/@aws-sdk/core/dist-es/submodules/client/util-endpoints/lib/aws/partitions.js
@@ -8940,8 +8920,10 @@
 						"il-central-1": { "description": "Israel (Tel Aviv)" },
 						"me-central-1": { "description": "Middle East (UAE)" },
 						"me-south-1": { "description": "Middle East (Bahrain)" },
+						"me-west-1": { "description": "Middle East (Saudi Arabia)" },
 						"mx-central-1": { "description": "Mexico (Central)" },
 						"sa-east-1": { "description": "South America (Sao Paulo)" },
+						"sa-west-1": { "description": "South America (Chile)" },
 						"us-east-1": { "description": "US East (N. Virginia)" },
 						"us-east-2": { "description": "US East (Ohio)" },
 						"us-west-1": { "description": "US West (N. California)" },
@@ -9091,6 +9073,625 @@
 		};
 		getUserAgentPrefix = () => selectedUserAgentPrefix;
 	}));
+	// node_modules/@smithy/core/dist-es/submodules/retry/middleware-retry/isStreamingPayload/isStreamingPayload.browser.js
+	var isStreamingPayload;
+	var init_isStreamingPayload_browser = __esmMin((() => {
+		isStreamingPayload = (request) => request?.body instanceof ReadableStream;
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/retry/service-error-classification/constants.js
+	var THROTTLING_ERROR_CODES, TRANSIENT_ERROR_CODES, TRANSIENT_ERROR_STATUS_CODES, NODEJS_TIMEOUT_ERROR_CODES, NODEJS_NETWORK_ERROR_CODES;
+	var init_constants$3 = __esmMin((() => {
+		THROTTLING_ERROR_CODES = [
+			"BandwidthLimitExceeded",
+			"EC2ThrottledException",
+			"LimitExceededException",
+			"PriorRequestNotComplete",
+			"ProvisionedThroughputExceededException",
+			"RequestLimitExceeded",
+			"RequestThrottled",
+			"RequestThrottledException",
+			"SlowDown",
+			"ThrottledException",
+			"Throttling",
+			"ThrottlingException",
+			"TooManyRequestsException",
+			"TransactionInProgressException"
+		];
+		TRANSIENT_ERROR_CODES = [
+			"TimeoutError",
+			"RequestTimeout",
+			"RequestTimeoutException"
+		];
+		TRANSIENT_ERROR_STATUS_CODES = [
+			500,
+			502,
+			503,
+			504
+		];
+		NODEJS_TIMEOUT_ERROR_CODES = [
+			"ECONNRESET",
+			"ECONNREFUSED",
+			"EPIPE",
+			"ETIMEDOUT"
+		];
+		NODEJS_NETWORK_ERROR_CODES = [
+			"EHOSTUNREACH",
+			"ENETUNREACH",
+			"ENOTFOUND",
+			"EAI_AGAIN"
+		];
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/retry/service-error-classification/service-error-classification.js
+	function isNodeJsHttp2TransientError(error) {
+		return error.code === "ERR_HTTP2_STREAM_ERROR" && error.message.includes("NGHTTP2_REFUSED_STREAM");
+	}
+	var isRetryableByTrait, isClockSkewCorrectedError, isCredentialsInvalidatedError, isBrowserNetworkError, isThrottlingError, isTransientError, isServerError;
+	var init_service_error_classification = __esmMin((() => {
+		init_constants$3();
+		isRetryableByTrait = (error) => error?.$retryable !== void 0;
+		isClockSkewCorrectedError = (error) => error.$metadata?.clockSkewCorrected;
+		isCredentialsInvalidatedError = (error) => error.$metadata?.credentialsInvalidated;
+		isBrowserNetworkError = (error) => {
+			const errorMessages = /* @__PURE__ */ new Set([
+				"Failed to fetch",
+				"NetworkError when attempting to fetch resource.",
+				"The Internet connection appears to be offline",
+				"Load failed",
+				"Network request failed"
+			]);
+			if (!(error && error instanceof TypeError)) return false;
+			return errorMessages.has(error.message);
+		};
+		isThrottlingError = (error) => error.$metadata?.httpStatusCode === 429 || THROTTLING_ERROR_CODES.includes(error.name) || error.$retryable?.throttling == true;
+		isTransientError = (error, depth = 0) => error?.name !== "AbortError" && (isRetryableByTrait(error) || isClockSkewCorrectedError(error) || isCredentialsInvalidatedError(error) || error.name === "InvalidSignatureException" && error.message?.includes("Signature expired") || TRANSIENT_ERROR_CODES.includes(error.name) || NODEJS_TIMEOUT_ERROR_CODES.includes(error?.code || "") || NODEJS_NETWORK_ERROR_CODES.includes(error?.code || "") || TRANSIENT_ERROR_STATUS_CODES.includes(error.$metadata?.httpStatusCode || 0) || isBrowserNetworkError(error) || isNodeJsHttp2TransientError(error) || error.cause !== void 0 && depth <= 10 && isTransientError(error.cause, depth + 1));
+		isServerError = (error) => {
+			if (error.$metadata?.httpStatusCode !== void 0) {
+				const statusCode = error.$metadata.httpStatusCode;
+				if (500 <= statusCode && statusCode <= 599 && !isTransientError(error)) return true;
+				return false;
+			}
+			return false;
+		};
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/retry/util-retry/race.js
+	var race, createAbortError, isAbortError;
+	var init_race = __esmMin((() => {
+		race = (promise, signal) => {
+			if (!signal) return promise;
+			let cleanup = () => {};
+			const aborted = new Promise((_, reject) => {
+				const handler = () => reject(createAbortError(signal));
+				if (signal.aborted) handler();
+				else if (typeof signal.addEventListener === "function") {
+					signal.addEventListener("abort", handler, { once: true });
+					cleanup = () => signal.removeEventListener("abort", handler);
+				} else signal.onabort = handler;
+			});
+			return Promise.race([promise, aborted]).finally(cleanup);
+		};
+		createAbortError = (signal) => {
+			const reason = signal.reason;
+			if (reason instanceof Error) return Object.assign(/* @__PURE__ */ new Error("Request aborted"), {
+				name: "AbortError",
+				cause: reason
+			});
+			return Object.assign(new Error(reason ? String(reason) : "Request aborted"), { name: "AbortError" });
+		};
+		isAbortError = (error) => typeof error === "object" && error !== null && "name" in error && error.name === "AbortError";
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/retry/util-retry/constants.js
+	var MAXIMUM_RETRY_DELAY, INVOCATION_ID_HEADER, REQUEST_HEADER;
+	var init_constants$2 = __esmMin((() => {
+		MAXIMUM_RETRY_DELAY = 2e4;
+		INVOCATION_ID_HEADER = "amz-sdk-invocation-id";
+		REQUEST_HEADER = "amz-sdk-request";
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/retry/middleware-retry/parseRetryAfterHeader.js
+	function parseRetryAfterHeader(response, logger) {
+		if (!HttpResponse.isInstance(response)) return;
+		for (const header in response.headers) {
+			if (!hasOwn(response.headers, header)) continue;
+			const h = header.toLowerCase();
+			if (h === "retry-after") {
+				const retryAfter = response.headers[header];
+				let retryAfterSeconds = NaN;
+				if (retryAfter.endsWith("GMT")) try {
+					retryAfterSeconds = (parseRfc7231DateTime(retryAfter).getTime() - Date.now()) / 1e3;
+				} catch (e) {
+					logger?.trace?.("Failed to parse retry-after header");
+					logger?.trace?.(e);
+				}
+				else if (retryAfter.match(/ GMT, ((\d+)|(\d+\.\d+))$/)) retryAfterSeconds = Number(retryAfter.match(/ GMT, ([\d.]+)$/)?.[1]);
+				else if (retryAfter.match(/^((\d+)|(\d+\.\d+))$/)) retryAfterSeconds = Number(retryAfter);
+				else if (Date.parse(retryAfter) >= Date.now()) retryAfterSeconds = (Date.parse(retryAfter) - Date.now()) / 1e3;
+				if (isNaN(retryAfterSeconds)) return;
+				return new Date(Date.now() + retryAfterSeconds * 1e3);
+			} else if (h === "x-amz-retry-after") {
+				const v = response.headers[header];
+				const backoffMilliseconds = Number(v);
+				if (isNaN(backoffMilliseconds)) {
+					logger?.trace?.(`Failed to parse x-amz-retry-after=${v}`);
+					return;
+				}
+				return new Date(Date.now() + backoffMilliseconds);
+			}
+		}
+	}
+	var init_parseRetryAfterHeader = __esmMin((() => {
+		init_transport();
+		init_protocols$1();
+		init_index_browser$6();
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/retry/middleware-retry/util.js
+	var asSdkError;
+	var init_util = __esmMin((() => {
+		asSdkError = (error) => {
+			if (error instanceof Error) return error;
+			if (error instanceof Object) return Object.assign(/* @__PURE__ */ new Error(), error);
+			if (typeof error === "string") return new Error(error);
+			return /* @__PURE__ */ new Error(`AWS SDK error wrapper for ${error}`);
+		};
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/retry/middleware-retry/retryMiddleware.js
+	function bindRetryMiddleware(isStreamingPayload) {
+		return (options) => (next, context) => async (args) => {
+			let retryStrategy = await options.retryStrategy();
+			const maxAttempts = await options.maxAttempts();
+			const abortSignal = context[SMITHY_CONTEXT_KEY]?.abortSignal;
+			if (isRetryStrategyV2(retryStrategy)) {
+				retryStrategy = retryStrategy;
+				const retryTokenScope = (context["partition_id"] ?? "") + (context.__retryLongPoll ? ":longpoll" : "");
+				let retryToken = await race(retryStrategy.acquireInitialRetryToken(retryTokenScope), abortSignal);
+				let lastError = /* @__PURE__ */ new Error();
+				let attempts = 0;
+				let totalRetryDelay = 0;
+				const { request } = args;
+				const isRequest = HttpRequest.isInstance(request);
+				if (isRequest) request.headers[INVOCATION_ID_HEADER] = v4();
+				while (true) try {
+					if (isRequest) request.headers[REQUEST_HEADER] = `attempt=${attempts + 1}; max=${maxAttempts}`;
+					const { response, output } = await next(args);
+					retryStrategy.recordSuccess(retryToken);
+					output.$metadata.attempts = attempts + 1;
+					output.$metadata.totalRetryDelay = totalRetryDelay;
+					return {
+						response,
+						output
+					};
+				} catch (e) {
+					const retryErrorInfo = getRetryErrorInfo(e, options.logger);
+					lastError = asSdkError(e);
+					if (isRequest && isStreamingPayload(request)) {
+						(context.logger instanceof NoOpLogger ? console : context.logger)?.warn("An error was encountered in a non-retryable streaming request.");
+						throw lastError;
+					}
+					try {
+						if (abortSignal?.aborted) throw lastError;
+						retryToken = await race(retryStrategy.refreshRetryTokenForRetry(retryToken, retryErrorInfo), abortSignal);
+					} catch (refreshError) {
+						if (refreshError !== lastError && abortSignal?.aborted && isAbortError(refreshError)) throw refreshError;
+						if (!lastError.$metadata) lastError.$metadata = {};
+						lastError.$metadata.attempts = attempts + 1;
+						lastError.$metadata.totalRetryDelay = totalRetryDelay;
+						throw lastError;
+					}
+					attempts = retryToken.getRetryCount();
+					const delay = retryToken.getRetryDelay();
+					totalRetryDelay += (retryToken?.$retryLog?.acquisitionDelay ?? 0) + delay;
+					if (delay > 0) await race(new Promise((resolve) => setTimeout(resolve, delay)), abortSignal);
+				}
+			} else {
+				retryStrategy = retryStrategy;
+				if (retryStrategy?.mode) context.userAgent = [...context.userAgent || [], ["cfg/retry-mode", retryStrategy.mode]];
+				return retryStrategy.retry(next, args);
+			}
+		};
+	}
+	function bindGetRetryPlugin(isStreamingPayload) {
+		const retryMiddleware = bindRetryMiddleware(isStreamingPayload);
+		return (options) => ({ applyToStack: (clientStack) => {
+			clientStack.add(retryMiddleware(options), retryMiddlewareOptions);
+		} });
+	}
+	var isRetryStrategyV2, getRetryErrorInfo, getRetryErrorType, retryMiddlewareOptions;
+	var init_retryMiddleware = __esmMin((() => {
+		init_client();
+		init_protocols$1();
+		init_index_browser$6();
+		init_dist_es$5();
+		init_service_error_classification();
+		init_race();
+		init_constants$2();
+		init_parseRetryAfterHeader();
+		init_util();
+		isRetryStrategyV2 = (retryStrategy) => typeof retryStrategy.acquireInitialRetryToken !== "undefined" && typeof retryStrategy.refreshRetryTokenForRetry !== "undefined" && typeof retryStrategy.recordSuccess !== "undefined";
+		getRetryErrorInfo = (error, logger) => {
+			const errorInfo = {
+				error,
+				errorType: getRetryErrorType(error)
+			};
+			const retryAfterHint = parseRetryAfterHeader(error.$response, logger);
+			if (retryAfterHint) errorInfo.retryAfterHint = retryAfterHint;
+			return errorInfo;
+		};
+		getRetryErrorType = (error) => {
+			if (isThrottlingError(error)) return "THROTTLING";
+			if (isTransientError(error)) return "TRANSIENT";
+			if (isServerError(error)) return "SERVER_ERROR";
+			return "CLIENT_ERROR";
+		};
+		retryMiddlewareOptions = {
+			name: "retryMiddleware",
+			tags: ["RETRY"],
+			step: "finalizeRequest",
+			priority: "high",
+			override: true
+		};
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/retry/util-retry/DefaultRateLimiter.js
+	var DefaultRateLimiter;
+	var init_DefaultRateLimiter = __esmMin((() => {
+		init_service_error_classification();
+		DefaultRateLimiter = class DefaultRateLimiter {
+			static setTimeoutFn = (fn, delay) => setTimeout(fn, delay);
+			beta;
+			minCapacity;
+			minFillRate;
+			scaleConstant;
+			smooth;
+			enabled = false;
+			availableTokens = 0;
+			lastMaxRate = 0;
+			measuredTxRate = 0;
+			requestCount = 0;
+			fillRate;
+			lastThrottleTime;
+			lastTimestamp = 0;
+			lastTxRateBucket;
+			maxCapacity;
+			timeWindow = 0;
+			constructor(options) {
+				this.beta = options?.beta ?? .7;
+				this.minCapacity = options?.minCapacity ?? 1;
+				this.minFillRate = options?.minFillRate ?? .5;
+				this.scaleConstant = options?.scaleConstant ?? .4;
+				this.smooth = options?.smooth ?? .8;
+				this.lastThrottleTime = this.getCurrentTimeInSeconds();
+				this.lastTxRateBucket = Math.floor(this.getCurrentTimeInSeconds());
+				this.fillRate = this.minFillRate;
+				this.maxCapacity = this.minCapacity;
+			}
+			async getSendToken() {
+				return this.acquireTokenBucket(1);
+			}
+			updateClientSendingRate(response) {
+				let calculatedRate;
+				this.updateMeasuredRate();
+				const retryErrorInfo = response;
+				if (retryErrorInfo?.errorType === "THROTTLING" || isThrottlingError(retryErrorInfo?.error ?? response)) {
+					const rateToUse = !this.enabled ? this.measuredTxRate : Math.min(this.measuredTxRate, this.fillRate);
+					this.lastMaxRate = rateToUse;
+					this.calculateTimeWindow();
+					this.lastThrottleTime = this.getCurrentTimeInSeconds();
+					calculatedRate = this.cubicThrottle(rateToUse);
+					this.enableTokenBucket();
+				} else {
+					this.calculateTimeWindow();
+					calculatedRate = this.cubicSuccess(this.getCurrentTimeInSeconds());
+				}
+				const newRate = Math.min(calculatedRate, 2 * this.measuredTxRate);
+				this.updateTokenBucketRate(newRate);
+			}
+			getCurrentTimeInSeconds() {
+				return Date.now() / 1e3;
+			}
+			async acquireTokenBucket(amount) {
+				if (!this.enabled) return;
+				this.refillTokenBucket();
+				while (amount > this.availableTokens) {
+					const delay = (amount - this.availableTokens) / this.fillRate * 1e3;
+					await new Promise((resolve) => DefaultRateLimiter.setTimeoutFn(resolve, delay));
+					this.refillTokenBucket();
+				}
+				this.availableTokens = this.availableTokens - amount;
+			}
+			refillTokenBucket() {
+				const timestamp = this.getCurrentTimeInSeconds();
+				if (!this.lastTimestamp) {
+					this.lastTimestamp = timestamp;
+					return;
+				}
+				const fillAmount = (timestamp - this.lastTimestamp) * this.fillRate;
+				this.availableTokens = Math.min(this.maxCapacity, this.availableTokens + fillAmount);
+				this.lastTimestamp = timestamp;
+			}
+			calculateTimeWindow() {
+				this.timeWindow = this.getPrecise(Math.pow(this.lastMaxRate * (1 - this.beta) / this.scaleConstant, 1 / 3));
+			}
+			cubicThrottle(rateToUse) {
+				return this.getPrecise(rateToUse * this.beta);
+			}
+			cubicSuccess(timestamp) {
+				return this.getPrecise(this.scaleConstant * Math.pow(timestamp - this.lastThrottleTime - this.timeWindow, 3) + this.lastMaxRate);
+			}
+			enableTokenBucket() {
+				this.enabled = true;
+			}
+			updateTokenBucketRate(newRate) {
+				this.refillTokenBucket();
+				this.fillRate = Math.max(newRate, this.minFillRate);
+				this.maxCapacity = Math.max(newRate, this.minCapacity);
+				this.availableTokens = Math.min(this.availableTokens, this.maxCapacity);
+			}
+			updateMeasuredRate() {
+				const t = this.getCurrentTimeInSeconds();
+				const timeBucket = Math.floor(t * 2) / 2;
+				this.requestCount++;
+				if (timeBucket > this.lastTxRateBucket) {
+					const currentRate = this.requestCount / (timeBucket - this.lastTxRateBucket);
+					this.measuredTxRate = this.getPrecise(currentRate * this.smooth + this.measuredTxRate * (1 - this.smooth));
+					this.requestCount = 0;
+					this.lastTxRateBucket = timeBucket;
+				}
+			}
+			getPrecise(num) {
+				return parseFloat(num.toFixed(8));
+			}
+		};
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/retry/util-retry/retries-2026-config.js
+	var Retry;
+	var init_retries_2026_config = __esmMin((() => {
+		Retry = class {
+			static v2026 = true;
+			static delay() {
+				return 50;
+			}
+			static throttlingDelay() {
+				return 1e3;
+			}
+			static cost() {
+				return 14;
+			}
+			static throttlingCost() {
+				return 5;
+			}
+			static modifiedCostType() {
+				return "THROTTLING";
+			}
+		};
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/retry/util-retry/DefaultRetryBackoffStrategy.js
+	var DefaultRetryBackoffStrategy;
+	var init_DefaultRetryBackoffStrategy = __esmMin((() => {
+		init_constants$2();
+		init_retries_2026_config();
+		DefaultRetryBackoffStrategy = class {
+			x = Retry.delay();
+			computeNextBackoffDelay(i) {
+				const t_i = Math.random() * Math.min(this.x * 2 ** i, MAXIMUM_RETRY_DELAY);
+				return Math.floor(t_i);
+			}
+			setDelayBase(delay) {
+				this.x = delay;
+			}
+		};
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/retry/util-retry/DefaultRetryToken.js
+	var DefaultRetryToken;
+	var init_DefaultRetryToken = __esmMin((() => {
+		init_constants$2();
+		DefaultRetryToken = class {
+			delay;
+			count;
+			cost;
+			longPoll;
+			$retryLog = { acquisitionDelay: 0 };
+			constructor(delay, count, cost, longPoll) {
+				this.delay = delay;
+				this.count = count;
+				this.cost = cost;
+				this.longPoll = longPoll;
+			}
+			getRetryCount() {
+				return this.count;
+			}
+			getRetryDelay() {
+				return Math.min(MAXIMUM_RETRY_DELAY, this.delay);
+			}
+			getRetryCost() {
+				return this.cost;
+			}
+			isLongPoll() {
+				return this.longPoll;
+			}
+		};
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/retry/util-retry/config.js
+	var RETRY_MODES, DEFAULT_RETRY_MODE;
+	var init_config = __esmMin((() => {
+		(function(RETRY_MODES) {
+			RETRY_MODES["STANDARD"] = "standard";
+			RETRY_MODES["ADAPTIVE"] = "adaptive";
+		})(RETRY_MODES || (RETRY_MODES = {}));
+		DEFAULT_RETRY_MODE = RETRY_MODES.STANDARD;
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/retry/util-retry/StandardRetryStrategy.js
+	var refusal, StandardRetryStrategy;
+	var init_StandardRetryStrategy = __esmMin((() => {
+		init_DefaultRetryBackoffStrategy();
+		init_DefaultRetryToken();
+		init_config();
+		init_constants$2();
+		init_retries_2026_config();
+		refusal = {
+			incompatible: 1,
+			attempts: 2,
+			capacity: 3
+		};
+		StandardRetryStrategy = class {
+			mode = RETRY_MODES.STANDARD;
+			retryBackoffStrategy;
+			capacity = 500;
+			maxAttemptsProvider;
+			baseDelay;
+			constructor(arg1) {
+				if (typeof arg1 === "number") this.maxAttemptsProvider = async () => arg1;
+				else if (typeof arg1 === "function") this.maxAttemptsProvider = arg1;
+				else if (arg1 && typeof arg1 === "object") {
+					this.maxAttemptsProvider = async () => arg1.maxAttempts;
+					this.baseDelay = arg1.baseDelay;
+					this.retryBackoffStrategy = arg1.backoff;
+				}
+				this.maxAttemptsProvider ??= async () => 3;
+				this.baseDelay ??= Retry.delay();
+				this.retryBackoffStrategy ??= new DefaultRetryBackoffStrategy();
+			}
+			async acquireInitialRetryToken(retryTokenScope) {
+				return new DefaultRetryToken(Retry.delay(), 0, void 0, retryTokenScope.includes(":longpoll"));
+			}
+			async refreshRetryTokenForRetry(token, errorInfo) {
+				const maxAttempts = await this.getMaxAttempts();
+				const retryCode = this.retryCode(token, errorInfo, maxAttempts);
+				const shouldRetry = retryCode === 0;
+				const isLongPoll = token.isLongPoll?.();
+				if (shouldRetry || isLongPoll) {
+					const errorType = errorInfo.errorType;
+					this.retryBackoffStrategy.setDelayBase(errorType === "THROTTLING" ? Retry.throttlingDelay() : this.baseDelay);
+					const delayFromErrorType = this.retryBackoffStrategy.computeNextBackoffDelay(token.getRetryCount());
+					let retryDelay = delayFromErrorType;
+					if (errorInfo.retryAfterHint instanceof Date) retryDelay = Math.max(delayFromErrorType, Math.min(errorInfo.retryAfterHint.getTime() - Date.now(), delayFromErrorType + 5e3));
+					if (!shouldRetry) {
+						const longPollBackoff = retryCode === refusal.capacity && isLongPoll ? retryDelay : 0;
+						if (longPollBackoff > 0) await new Promise((r) => setTimeout(r, longPollBackoff));
+					} else {
+						const capacityCost = this.getCapacityCost(errorType);
+						this.capacity -= capacityCost;
+						const nextToken = new DefaultRetryToken(0, token.getRetryCount() + 1, capacityCost, token.isLongPoll?.() ?? false);
+						await new Promise((r) => setTimeout(r, retryDelay));
+						nextToken.$retryLog.acquisitionDelay = retryDelay;
+						return nextToken;
+					}
+				}
+				throw new Error("No retry token available");
+			}
+			recordSuccess(token) {
+				this.capacity = Math.min(500, this.capacity + (token.getRetryCost() ?? 1));
+			}
+			getCapacity() {
+				return this.capacity;
+			}
+			async maxAttempts() {
+				return this.maxAttemptsProvider();
+			}
+			async getMaxAttempts() {
+				try {
+					return await this.maxAttemptsProvider();
+				} catch (ignored) {
+					console.warn(`Max attempts provider could not resolve. Using default of 3`);
+					return 3;
+				}
+			}
+			retryCode(tokenToRenew, errorInfo, maxAttempts) {
+				const attempts = tokenToRenew.getRetryCount() + 1;
+				const retryableStatus = this.isRetryableError(errorInfo.errorType) ? 0 : refusal.incompatible;
+				const attemptStatus = attempts < maxAttempts ? 0 : refusal.attempts;
+				const capacityStatus = this.capacity >= this.getCapacityCost(errorInfo.errorType) ? 0 : refusal.capacity;
+				return retryableStatus || attemptStatus || capacityStatus;
+			}
+			getCapacityCost(errorType) {
+				return errorType === Retry.modifiedCostType() ? Retry.throttlingCost() : Retry.cost();
+			}
+			isRetryableError(errorType) {
+				return errorType === "THROTTLING" || errorType === "TRANSIENT";
+			}
+		};
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/retry/util-retry/AdaptiveRetryStrategy.js
+	var AdaptiveRetryStrategy;
+	var init_AdaptiveRetryStrategy = __esmMin((() => {
+		init_DefaultRateLimiter();
+		init_StandardRetryStrategy();
+		init_config();
+		AdaptiveRetryStrategy = class {
+			mode = RETRY_MODES.ADAPTIVE;
+			rateLimiter;
+			standardRetryStrategy;
+			constructor(maxAttemptsProvider, options) {
+				const { rateLimiter } = options ?? {};
+				this.rateLimiter = rateLimiter ?? new DefaultRateLimiter();
+				this.standardRetryStrategy = options ? new StandardRetryStrategy({
+					maxAttempts: typeof maxAttemptsProvider === "number" ? maxAttemptsProvider : 3,
+					...options
+				}) : new StandardRetryStrategy(maxAttemptsProvider);
+			}
+			async acquireInitialRetryToken(retryTokenScope) {
+				const token = await this.standardRetryStrategy.acquireInitialRetryToken(retryTokenScope);
+				await this.rateLimiter.getSendToken();
+				return token;
+			}
+			async refreshRetryTokenForRetry(tokenToRenew, errorInfo) {
+				this.rateLimiter.updateClientSendingRate(errorInfo);
+				const token = await this.standardRetryStrategy.refreshRetryTokenForRetry(tokenToRenew, errorInfo);
+				await this.rateLimiter.getSendToken();
+				return token;
+			}
+			recordSuccess(token) {
+				this.rateLimiter.updateClientSendingRate({});
+				this.standardRetryStrategy.recordSuccess(token);
+			}
+			async maxAttemptsProvider() {
+				return this.standardRetryStrategy.maxAttempts();
+			}
+		};
+	}));
+	// node_modules/@smithy/core/dist-es/submodules/retry/middleware-retry/configurations.js
+	var resolveRetryConfig;
+	var init_configurations = __esmMin((() => {
+		init_client();
+		init_AdaptiveRetryStrategy();
+		init_StandardRetryStrategy();
+		init_config();
+		init_retries_2026_config();
+		resolveRetryConfig = (input, defaults) => {
+			const { retryStrategy, retryMode } = input;
+			const { defaultMaxAttempts = 3, defaultBaseDelay = Retry.delay() } = defaults ?? {};
+			const maxAttemptsProvider = normalizeProvider$1(input.maxAttempts ?? defaultMaxAttempts);
+			let controller = retryStrategy ? Promise.resolve(retryStrategy) : void 0;
+			const getDefault = async () => {
+				const maxAttempts = await maxAttemptsProvider();
+				if (await normalizeProvider$1(retryMode)() === RETRY_MODES.ADAPTIVE) return new AdaptiveRetryStrategy(maxAttemptsProvider, {
+					maxAttempts,
+					baseDelay: defaultBaseDelay
+				});
+				return new StandardRetryStrategy({
+					maxAttempts,
+					baseDelay: defaultBaseDelay
+				});
+			};
+			return Object.assign(input, {
+				maxAttempts: maxAttemptsProvider,
+				retryStrategy: () => controller ??= getDefault()
+			});
+		};
+	})), getRetryPlugin;
+	var init_index_browser$2 = __esmMin((() => {
+		init_isStreamingPayload_browser();
+		init_retryMiddleware();
+		init_service_error_classification();
+		init_AdaptiveRetryStrategy();
+		init_StandardRetryStrategy();
+		init_retries_2026_config();
+		init_DefaultRateLimiter();
+		init_config();
+		init_constants$2();
+		init_protocols$1();
+		init_index_browser$6();
+		init_util();
+		init_configurations();
+		init_parseRetryAfterHeader();
+		getRetryPlugin = bindGetRetryPlugin(isStreamingPayload);
+	}));
 	// node_modules/@aws-sdk/core/dist-es/submodules/client/middleware-user-agent/check-features.js
 	async function checkFeatures(context, config, args) {
 		if (args.request?.headers?.["smithy-protocol"] === "rpc-v2-cbor") setFeature(context, "PROTOCOL_RPC_V2_CBOR", "M");
@@ -9125,13 +9726,12 @@
 	}
 	var ACCOUNT_ID_ENDPOINT_REGEX;
 	var init_check_features = __esmMin((() => {
-		init_index_browser$3();
-		init_setFeature();
+		init_index_browser$2();
 		ACCOUNT_ID_ENDPOINT_REGEX = /\d{12}\.ddb/;
 	}));
 	// node_modules/@aws-sdk/core/dist-es/submodules/client/middleware-user-agent/constants.js
 	var USER_AGENT, X_AMZ_USER_AGENT, UA_NAME_ESCAPE_REGEX, UA_VALUE_ESCAPE_REGEX;
-	var init_constants$2 = __esmMin((() => {
+	var init_constants$1 = __esmMin((() => {
 		USER_AGENT = "user-agent";
 		X_AMZ_USER_AGENT = "x-amz-user-agent";
 		UA_NAME_ESCAPE_REGEX = /[^!$%&'*+\-.^_`|~\w]/g;
@@ -9161,7 +9761,7 @@
 		init_protocols$1();
 		init_partition();
 		init_check_features();
-		init_constants$2();
+		init_constants$1();
 		init_encode_features();
 		userAgentMiddleware = (options) => (next, context) => async (args) => {
 			const { request } = args;
@@ -9315,176 +9915,6 @@
 		};
 		customEndpointFunctions.aws = awsEndpointFunctions;
 	}));
-	// node_modules/@smithy/core/dist-es/submodules/config/property-provider/ProviderError.js
-	var ProviderError;
-	var init_ProviderError = __esmMin((() => {
-		ProviderError = class ProviderError extends Error {
-			name = "ProviderError";
-			tryNextLink;
-			constructor(message, options = true) {
-				let logger;
-				let tryNextLink = true;
-				if (typeof options === "boolean") {
-					logger = void 0;
-					tryNextLink = options;
-				} else if (options != null && typeof options === "object") {
-					logger = options.logger;
-					tryNextLink = options.tryNextLink ?? true;
-				}
-				super(message);
-				this.tryNextLink = tryNextLink;
-				Object.setPrototypeOf(this, ProviderError.prototype);
-				logger?.debug?.(`@smithy/property-provider ${tryNextLink ? "->" : "(!)"} ${message}`);
-			}
-			static from(error, options = true) {
-				return Object.assign(new this(error.message, options), error);
-			}
-		};
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/config/property-provider/CredentialsProviderError.js
-	var CredentialsProviderError;
-	var init_CredentialsProviderError = __esmMin((() => {
-		init_ProviderError();
-		CredentialsProviderError = class CredentialsProviderError extends ProviderError {
-			name = "CredentialsProviderError";
-			constructor(message, options = true) {
-				super(message, options);
-				Object.setPrototypeOf(this, CredentialsProviderError.prototype);
-			}
-		};
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/config/property-provider/memoize.js
-	var memoize;
-	var init_memoize = __esmMin((() => {
-		memoize = (provider, isExpired, requiresRefresh) => {
-			let resolved;
-			let pending;
-			let hasResult;
-			let isConstant = false;
-			const coalesceProvider = async () => {
-				if (!pending) pending = provider();
-				try {
-					resolved = await pending;
-					hasResult = true;
-					isConstant = false;
-				} finally {
-					pending = void 0;
-				}
-				return resolved;
-			};
-			if (isExpired === void 0) return async (options) => {
-				if (!hasResult || options?.forceRefresh) resolved = await coalesceProvider();
-				return resolved;
-			};
-			return async (options) => {
-				if (!hasResult || options?.forceRefresh) resolved = await coalesceProvider();
-				if (isConstant) return resolved;
-				if (requiresRefresh && !requiresRefresh(resolved)) {
-					isConstant = true;
-					return resolved;
-				}
-				if (isExpired(resolved)) {
-					await coalesceProvider();
-					return resolved;
-				}
-				return resolved;
-			};
-		};
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/config/config-resolver/regionConfig/checkRegion.js
-	var validRegions, checkRegion;
-	var init_checkRegion = __esmMin((() => {
-		init_transport();
-		validRegions = /* @__PURE__ */ new Set();
-		checkRegion = (region, check = isValidHostLabel) => {
-			if (!validRegions.has(region) && !check(region)) {
-				if (region === "*") console.warn(`@smithy/config-resolver WARN - Please use the caller region instead of "*". See "sigv4a" in https://github.com/aws/aws-sdk-js-v3/blob/main/supplemental-docs/CLIENTS.md.`);
-				else throw new Error(`Region not accepted: region="${region}" is not a valid hostname component.`);
-			} else validRegions.add(region);
-		};
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/config/config-resolver/regionConfig/isFipsRegion.js
-	var isFipsRegion;
-	var init_isFipsRegion = __esmMin((() => {
-		isFipsRegion = (region) => typeof region === "string" && (region.startsWith("fips-") || region.endsWith("-fips"));
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/config/config-resolver/regionConfig/getRealRegion.js
-	var getRealRegion;
-	var init_getRealRegion = __esmMin((() => {
-		init_isFipsRegion();
-		getRealRegion = (region) => isFipsRegion(region) ? ["fips-aws-global", "aws-fips"].includes(region) ? "us-east-1" : region.replace(/fips-(dkr-|prod-)?|-fips/, "") : region;
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/config/config-resolver/regionConfig/resolveRegionConfig.js
-	var resolveRegionConfig;
-	var init_resolveRegionConfig = __esmMin((() => {
-		init_checkRegion();
-		init_getRealRegion();
-		init_isFipsRegion();
-		resolveRegionConfig = (input) => {
-			const { region, useFipsEndpoint } = input;
-			if (!region) throw new Error("Region is missing");
-			return Object.assign(input, {
-				region: async () => {
-					const providedRegion = typeof region === "function" ? await region() : region;
-					const realRegion = getRealRegion(providedRegion);
-					checkRegion(realRegion);
-					return realRegion;
-				},
-				useFipsEndpoint: async () => {
-					const providedRegion = typeof region === "string" ? region : await region();
-					if (isFipsRegion(providedRegion)) return true;
-					return typeof useFipsEndpoint !== "function" ? Promise.resolve(!!useFipsEndpoint) : useFipsEndpoint();
-				}
-			});
-		};
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/config/defaults-mode/constants.js
-	var DEFAULTS_MODE_OPTIONS;
-	var init_constants$1 = __esmMin((() => {
-		DEFAULTS_MODE_OPTIONS = [
-			"in-region",
-			"cross-region",
-			"mobile",
-			"standard",
-			"legacy"
-		];
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/config/defaults-mode/resolveDefaultsModeConfig.browser.js
-	var resolveDefaultsModeConfig, useMobileConfiguration;
-	var init_resolveDefaultsModeConfig_browser = __esmMin((() => {
-		init_memoize();
-		init_constants$1();
-		resolveDefaultsModeConfig = ({ defaultsMode } = {}) => memoize(async () => {
-			const mode = typeof defaultsMode === "function" ? await defaultsMode() : defaultsMode;
-			switch (mode?.toLowerCase()) {
-				case "auto": return Promise.resolve(useMobileConfiguration() ? "mobile" : "standard");
-				case "mobile":
-				case "in-region":
-				case "cross-region":
-				case "standard":
-				case "legacy": return Promise.resolve(mode?.toLocaleLowerCase());
-				case void 0: return Promise.resolve("legacy");
-				default: throw new Error(`Invalid parameter for "defaultsMode", expect ${DEFAULTS_MODE_OPTIONS.join(", ")}, got ${mode}`);
-			}
-		});
-		useMobileConfiguration = () => {
-			const navigator = window?.navigator;
-			if (navigator?.connection) {
-				const { effectiveType, rtt, downlink } = navigator.connection;
-				if (typeof effectiveType === "string" && effectiveType !== "4g" || Number(rtt) > 100 || Number(downlink) < 10) return true;
-			}
-			return navigator?.userAgentData?.mobile || typeof navigator?.maxTouchPoints === "number" && navigator?.maxTouchPoints > 1;
-		};
-	}));
-	// node_modules/@smithy/core/dist-es/submodules/config/index.browser.js
-	var init_index_browser$2 = __esmMin((() => {
-		init_ProviderError();
-		init_CredentialsProviderError();
-		init_memoize();
-		init_client();
-		init_resolveRegionConfig();
-		init_resolveDefaultsModeConfig_browser();
-	}));
 	// node_modules/@aws-sdk/core/dist-es/submodules/client/region-config-resolver/extensions.js
 	var getAwsRegionExtensionConfiguration, resolveAwsRegionExtensionConfiguration;
 	var init_extensions = __esmMin((() => {
@@ -9503,13 +9933,17 @@
 		};
 	}));
 	// node_modules/@aws-sdk/core/dist-es/submodules/client/index.browser.js
+	var loggerMiddleware, getLoggerPlugin;
 	var init_index_browser$1 = __esmMin((() => {
-		init_setCredentialFeature();
-		init_setFeature();
-		init_hostHeaderMiddleware();
+		init_lazyLog_browser();
 		init_loggerMiddleware();
+		init_credentialRequestTimeout();
+		init_ncDefaultConfigProvider();
+		init_createCredentialRefreshProvider();
+		init_unrecoverable();
+		init_hostHeaderMiddleware();
 		init_getRecursionDetectionPlugin_browser();
-		init_configurations();
+		init_configurations$1();
 		init_user_agent_middleware();
 		init_defaultUserAgent();
 		init_aws();
@@ -9519,8 +9953,10 @@
 		init_isVirtualHostableS3Bucket();
 		init_parseArn();
 		init_partition();
-		init_index_browser$2();
+		init_index_browser$3();
 		init_extensions();
+		loggerMiddleware = bindLoggerMiddleware(lazyLog);
+		getLoggerPlugin = bindGetLoggerPlugin(loggerMiddleware);
 	}));
 	// node_modules/@aws-sdk/core/dist-es/submodules/httpAuthSchemes/utils/getDateHeader.js
 	var getDateHeader, getAgeHeader;
@@ -9540,6 +9976,7 @@
 		getUpdatedSystemClockOffset = (clockTime, currentSystemClockOffset, timeRequestSent, ageHeader) => {
 			if (ageHeader !== void 0) return currentSystemClockOffset;
 			const serverTime = Date.parse(clockTime);
+			if (Number.isNaN(serverTime)) return currentSystemClockOffset;
 			const timeResponseReceived = Date.now();
 			if (timeRequestSent !== void 0 && timeResponseReceived - timeRequestSent > 9e5) return currentSystemClockOffset;
 			return serverTime - timeResponseReceived;
@@ -9551,12 +9988,36 @@
 		init_getSkewCorrectedDate();
 		init_getUpdatedSystemClockOffset();
 	}));
+	// node_modules/@aws-sdk/core/dist-es/submodules/httpAuthSchemes/aws_sdk/invalidateRejectedCredentials.js
+	var INVALID_CREDENTIAL_ERROR_CODES, SYNTHETIC_SHAPE_ID_PREFIX, getSigningAccessKeyId, isModeledError, invalidateRejectedCredentials;
+	var init_invalidateRejectedCredentials = __esmMin((() => {
+		INVALID_CREDENTIAL_ERROR_CODES = ["ExpiredToken", "ExpiredTokenException"];
+		SYNTHETIC_SHAPE_ID_PREFIX = "smithy.ts.sdk.synthetic.";
+		getSigningAccessKeyId = (request) => /Credential=([^/,\s]+)\//.exec(request.headers?.authorization ?? "")?.[1];
+		isModeledError = (error) => {
+			let proto = error !== null && typeof error === "object" ? Object.getPrototypeOf(error) : null;
+			while (proto && proto !== Object.prototype) {
+				const ctor = proto.constructor;
+				if (Object.prototype.hasOwnProperty.call(ctor, "shapeId")) return !String(ctor.shapeId).startsWith(SYNTHETIC_SHAPE_ID_PREFIX);
+				proto = Object.getPrototypeOf(proto);
+			}
+			return false;
+		};
+		invalidateRejectedCredentials = (error, credentials, signingAccessKeyId) => {
+			if (!INVALID_CREDENTIAL_ERROR_CODES.includes(error?.name ?? "") || isModeledError(error)) return;
+			const invalidate = credentials?.invalidate;
+			if (typeof invalidate !== "function" || signingAccessKeyId === void 0) return;
+			invalidate({ accessKeyId: signingAccessKeyId });
+			if (error.$metadata) error.$metadata.credentialsInvalidated = true;
+		};
+	}));
 	// node_modules/@aws-sdk/core/dist-es/submodules/httpAuthSchemes/aws_sdk/AwsSdkSigV4Signer.js
 	var throwSigningPropertyError, hasEventStreamOutput, validateSigningProperties, AwsSdkSigV4Signer;
 	var init_AwsSdkSigV4Signer = __esmMin((() => {
 		init_protocols$1();
 		init_dist_es$5();
 		init_utils();
+		init_invalidateRejectedCredentials();
 		throwSigningPropertyError = (name, property) => {
 			if (!property) throw new Error(`Property \`${name}\` is not resolved for AWS SDK SigV4Auth`);
 			return property;
@@ -9598,11 +10059,13 @@
 					signingProperties._preRequestSystemClockOffset = config.systemClockOffset;
 					signingProperties._requestSentAt = Date.now();
 				}
-				return await signer.sign(httpRequest, {
+				const signedRequest = await signer.sign(httpRequest, {
 					signingDate: noSkewCorrection ? /* @__PURE__ */ new Date() : getSkewCorrectedDate(config.systemClockOffset),
 					signingRegion,
 					signingService: signingName
 				});
+				signingProperties._signingAccessKeyId = getSigningAccessKeyId(signedRequest);
+				return signedRequest;
 			}
 			errorHandler(signingProperties) {
 				return (error) => {
@@ -9619,6 +10082,7 @@
 							if (Math.abs(newOffset) >= 24e4 && (newOffset !== preRequestOffset || preRequestOffset !== void 0 && preRequestOffset !== newOffset) && errorException.$metadata) errorException.$metadata.clockSkewCorrected = true;
 						}
 					}
+					invalidateRejectedCredentials(errorException, signingProperties.config?.credentials, signingProperties._signingAccessKeyId);
 					throw error;
 				};
 			}
@@ -9640,6 +10104,7 @@
 		init_protocols$1();
 		init_utils();
 		init_AwsSdkSigV4Signer();
+		init_invalidateRejectedCredentials();
 		AwsSdkSigV4ASigner = class extends AwsSdkSigV4Signer {
 			async sign(httpRequest, identity, signingProperties) {
 				if (!HttpRequest.isInstance(httpRequest)) throw new Error("The request is not an instance of `HttpRequest` and cannot be signed");
@@ -9651,11 +10116,13 @@
 					signingProperties._preRequestSystemClockOffset = config.systemClockOffset;
 					signingProperties._requestSentAt = Date.now();
 				}
-				return await signer.sign(httpRequest, {
+				const signedRequest = await signer.sign(httpRequest, {
 					signingDate: noSkewCorrection ? /* @__PURE__ */ new Date() : getSkewCorrectedDate(config.systemClockOffset),
 					signingRegion: multiRegionOverride,
 					signingService: signingName
 				});
+				signingProperties._signingAccessKeyId = getSigningAccessKeyId(signedRequest);
+				return signedRequest;
 			}
 		};
 	}));
@@ -9837,6 +10304,7 @@
 				if (key.toLowerCase() === "x-amz-signature") continue;
 				const encodedKey = escapeUri(key);
 				keys.push(encodedKey);
+				if (encodedKey === "__proto__") writeKey$1(serialized);
 				const value = query[key];
 				if (typeof value === "string") serialized[encodedKey] = `${encodedKey}=${escapeUri(value)}`;
 				else if (Array.isArray(value)) serialized[encodedKey] = value.slice(0).reduce((encoded, value) => encoded.concat([`${encodedKey}=${escapeUri(value)}`]), []).sort().join("&");
@@ -10215,7 +10683,14 @@ ${toHex$1(await hash.digest())}`;
 		});
 		fn.memoized = credentialsProvider.memoized;
 		fn.configBound = true;
+		forwardInvalidate(fn, credentialsProvider);
 		return fn;
+	}
+	function forwardInvalidate(wrapper, inner) {
+		Object.defineProperty(wrapper, "invalidate", { get: () => {
+			const invalidate = inner.invalidate;
+			return typeof invalidate === "function" ? invalidate.bind(inner) : void 0;
+		} });
 	}
 	var bindResolveAwsSdkSigV4Config;
 	var init_resolveAwsSdkSigV4Config = __esmMin((() => {
@@ -10243,6 +10718,7 @@ ${toHex$1(await hash.digest())}`;
 						};
 						resolvedCredentials.memoized = boundProvider.memoized;
 						resolvedCredentials.configBound = boundProvider.configBound;
+						forwardInvalidate(resolvedCredentials, boundProvider);
 						resolvedCredentials.attributed = true;
 					} else resolvedCredentials = boundProvider;
 				},
@@ -10731,10 +11207,10 @@ ${toHex$1(await hash.digest())}`;
 		const xmlDocument = parser$1.parseFromString(xmlString, "application/xml");
 		if (xmlDocument.getElementsByTagName("parsererror").length > 0) throw new Error("DOMParser XML parsing error.");
 		const xmlToObj = (node) => {
-			if (node.nodeType === Node.TEXT_NODE) {
+			if (node.nodeType === 3) {
 				if (node.textContent?.trim()) return node.textContent;
 			}
-			if (node.nodeType === Node.ELEMENT_NODE) {
+			if (node.nodeType === 1) {
 				const element = node;
 				if (element.attributes.length === 0 && element.childNodes.length === 0) return "";
 				const obj = {};
@@ -10815,7 +11291,6 @@ ${toHex$1(await hash.digest())}`;
 			configurable: true
 		});
 	}
-	var init_writeKey = __esmMin((() => {}));
 	// node_modules/@aws-sdk/core/dist-es/submodules/protocols/xml/XmlShapeDeserializer.js
 	var XmlShapeDeserializer;
 	var init_XmlShapeDeserializer = __esmMin((() => {
@@ -10826,7 +11301,6 @@ ${toHex$1(await hash.digest())}`;
 		init_index_browser$6();
 		init_ConfigurableSerdeContext();
 		init_UnionSerde();
-		init_writeKey();
 		XmlShapeDeserializer = class extends SerdeContextConfig {
 			settings;
 			stringDeserializer;
@@ -11644,83 +12118,83 @@ ${toHex$1(await hash.digest())}`;
 	* @internal
 	*/
 	var KEY = new Uint32Array([
-		1116352408,
-		1899447441,
-		3049323471,
-		3921009573,
+		0x428a2f98,
+		0x71374491,
+		0xb5c0fbcf,
+		0xe9b5dba5,
 		961987163,
-		1508970993,
-		2453635748,
-		2870763221,
-		3624381080,
+		0x59f111f1,
+		0x923f82a4,
+		0xab1c5ed5,
+		0xd807aa98,
 		310598401,
 		607225278,
-		1426881987,
-		1925078388,
-		2162078206,
-		2614888103,
-		3248222580,
-		3835390401,
-		4022224774,
-		264347078,
+		0x550c7dc3,
+		0x72be5d74,
+		0x80deb1fe,
+		0x9bdc06a7,
+		0xc19bf174,
+		0xe49b69c1,
+		0xefbe4786,
+		0xfc19dc6,
 		604807628,
 		770255983,
-		1249150122,
-		1555081692,
-		1996064986,
-		2554220882,
-		2821834349,
-		2952996808,
-		3210313671,
-		3336571891,
-		3584528711,
-		113926993,
+		0x4a7484aa,
+		0x5cb0a9dc,
+		0x76f988da,
+		0x983e5152,
+		0xa831c66d,
+		0xb00327c8,
+		0xbf597fc7,
+		0xc6e00bf3,
+		0xd5a79147,
+		0x6ca6351,
 		338241895,
 		666307205,
 		773529912,
-		1294757372,
-		1396182291,
-		1695183700,
-		1986661051,
-		2177026350,
-		2456956037,
-		2730485921,
-		2820302411,
-		3259730800,
-		3345764771,
-		3516065817,
-		3600352804,
-		4094571909,
+		0x4d2c6dfc,
+		0x53380d13,
+		0x650a7354,
+		0x766a0abb,
+		0x81c2c92e,
+		0x92722c85,
+		0xa2bfe8a1,
+		0xa81a664b,
+		0xc24b8b70,
+		0xc76c51a3,
+		0xd192e819,
+		0xd6990624,
+		0xf40e3585,
 		275423344,
 		430227734,
 		506948616,
 		659060556,
 		883997877,
 		958139571,
-		1322822218,
-		1537002063,
-		1747873779,
-		1955562222,
-		2024104815,
-		2227730452,
-		2361852424,
-		2428436474,
-		2756734187,
-		3204031479,
-		3329325298
+		0x4ed8aa4a,
+		0x5b9cca4f,
+		0x682e6ff3,
+		0x748f82ee,
+		0x78a5636f,
+		0x84c87814,
+		0x8cc70208,
+		0x90befffa,
+		0xa4506ceb,
+		0xbef9a3f7,
+		0xc67178f2
 	]);
 	/**
 	* @internal
 	*/
 	var INIT = [
-		1779033703,
-		3144134277,
-		1013904242,
-		2773480762,
-		1359893119,
-		2600822924,
+		0x6a09e667,
+		0xbb67ae85,
+		0x3c6ef372,
+		0xa54ff53a,
+		0x510e527f,
+		0x9b05688c,
 		528734635,
-		1541459225
+		0x5be0cd19
 	];
 	/**
 	* @internal
@@ -11888,10 +12362,7 @@ ${toHex$1(await hash.digest())}`;
 		"verify"
 	];
 	function supportsWebCrypto(window) {
-		if (supportsSecureRandom(window) && typeof window.crypto.subtle === "object") {
-			var subtle = window.crypto.subtle;
-			return supportsSubtleCrypto(subtle);
-		}
+		if (supportsSecureRandom(window) && typeof window.crypto.subtle === "object") return supportsSubtleCrypto(window.crypto.subtle);
 		return false;
 	}
 	function supportsSecureRandom(window) {
@@ -11924,7 +12395,6 @@ ${toHex$1(await hash.digest())}`;
 	function createRequest(url, requestOptions) {
 		return new Request(url, requestOptions);
 	}
-	var init_create_request = __esmMin((() => {}));
 	// node_modules/@smithy/fetch-http-handler/dist-es/request-timeout.js
 	function requestTimeout(timeoutInMs = 0) {
 		let timeoutId;
@@ -11939,7 +12409,6 @@ ${toHex$1(await hash.digest())}`;
 			cancel: () => clearTimeout(timeoutId)
 		};
 	}
-	var init_request_timeout = __esmMin((() => {}));
 	// node_modules/@smithy/fetch-http-handler/dist-es/fetch-http-handler.js
 	function buildAbortError(abortSignal) {
 		const reason = abortSignal && typeof abortSignal === "object" && "reason" in abortSignal ? abortSignal.reason : void 0;
@@ -11961,8 +12430,6 @@ ${toHex$1(await hash.digest())}`;
 	var keepAliveSupport, FetchHttpHandler;
 	var init_fetch_http_handler = __esmMin((() => {
 		init_protocols$1();
-		init_create_request();
-		init_request_timeout();
 		keepAliveSupport = { supported: void 0 };
 		FetchHttpHandler = class FetchHttpHandler {
 			config;
@@ -13249,7 +13716,7 @@ ${toHex$1(await hash.digest())}`;
 	};
 	// node_modules/@aws-sdk/client-lex-runtime-v2/dist-es/runtimeConfig.browser.js
 	init_defaultUserAgent();
-	init_index_browser$2();
+	init_index_browser$3();
 	init_EventStreamMarshaller_browser();
 	init_dist_es$1();
 	init_invalidFunction(), init_invalidProvider();
@@ -13330,16 +13797,16 @@ ${toHex$1(await hash.digest())}`;
 	};
 	// node_modules/@aws-sdk/client-lex-runtime-v2/dist-es/LexRuntimeV2Client.js
 	init_hostHeaderMiddleware();
-	init_loggerMiddleware();
+	init_index_browser$1();
 	init_getRecursionDetectionPlugin_browser();
-	init_user_agent_middleware(), init_configurations();
+	init_user_agent_middleware(), init_configurations$1();
 	init_resolveRegionConfig();
 	init_dist_es$4();
 	init_schema();
 	init_EventStreamSerdeConfig();
 	init_contentLengthMiddleware();
 	init_index_browser$7();
-	init_index_browser$3(), init_configurations$1();
+	init_index_browser$2(), init_configurations();
 	init_client$1();
 	var LexRuntimeV2Client = class extends Client {
 		config;
@@ -14465,7 +14932,7 @@ ${toHex$1(await hash.digest())}`;
 	};
 	// node_modules/@aws-sdk/client-polly/dist-es/runtimeConfig.browser.js
 	init_defaultUserAgent();
-	init_index_browser$2();
+	init_index_browser$3();
 	init_EventStreamMarshaller_browser();
 	init_dist_es$1();
 	init_invalidFunction(), init_invalidProvider();
@@ -14546,16 +15013,16 @@ ${toHex$1(await hash.digest())}`;
 	};
 	// node_modules/@aws-sdk/client-polly/dist-es/PollyClient.js
 	init_hostHeaderMiddleware();
-	init_loggerMiddleware();
+	init_index_browser$1();
 	init_getRecursionDetectionPlugin_browser();
-	init_user_agent_middleware(), init_configurations();
+	init_user_agent_middleware(), init_configurations$1();
 	init_resolveRegionConfig();
 	init_dist_es$4();
 	init_schema();
 	init_EventStreamSerdeConfig();
 	init_contentLengthMiddleware();
 	init_index_browser$7();
-	init_index_browser$3(), init_configurations$1();
+	init_index_browser$2(), init_configurations();
 	init_client$1();
 	var PollyClient = class extends Client {
 		config;
@@ -15063,7 +15530,7 @@ ${toHex$1(await hash.digest())}`;
 	function isEmpty(val) {
 		return val === null || val === void 0 || typeof val === "string" && val.trim() === "";
 	}
-	function noop() {}
+	function noop$1() {}
 	/** Returns null if the selector is not supported or we can't check */
 	function matchesSelector(el, selector) {
 		if (!(IN_BROWSER && typeof CSS !== "undefined" && typeof CSS.supports !== "undefined" && CSS.supports(`selector(${selector})`))) return null;
@@ -15498,9 +15965,9 @@ ${toHex$1(await hash.digest())}`;
 	};
 	function parseColor(color) {
 		if (typeof color === "number") {
-			if (isNaN(color) || color < 0 || color > 16777215) consoleWarn(`'${color}' is not a valid hex color`);
+			if (isNaN(color) || color < 0 || color > 0xffffff) consoleWarn(`'${color}' is not a valid hex color`);
 			return {
-				r: (color & 16711680) >> 16,
+				r: (color & 0xff0000) >> 16,
 				g: (color & 65280) >> 8,
 				b: color & 255
 			};
@@ -15522,7 +15989,7 @@ ${toHex$1(await hash.digest())}`;
 			if ([3, 4].includes(hex.length)) hex = hex.split("").map((char) => char + char).join("");
 			else if (![6, 8].includes(hex.length)) consoleWarn(`'${color}' is not a valid hex(a) color`);
 			const int = parseInt(hex, 16);
-			if (isNaN(int) || int < 0 || int > 4294967295) consoleWarn(`'${color}' is not a valid hex(a) color`);
+			if (isNaN(int) || int < 0 || int > 0xffffffff) consoleWarn(`'${color}' is not a valid hex(a) color`);
 			return HexToRGB(hex);
 		} else if (typeof color === "object") {
 			if (has(color, [
@@ -15682,7 +16149,7 @@ ${toHex$1(await hash.digest())}`;
 	}
 	function getForeground(color) {
 		const blackContrast = Math.abs(APCAcontrast(parseColor(0), parseColor(color)));
-		return Math.abs(APCAcontrast(parseColor(16777215), parseColor(color))) > Math.min(blackContrast, 50) ? "#fff" : "#000";
+		return Math.abs(APCAcontrast(parseColor(0xffffff), parseColor(color))) > Math.min(blackContrast, 50) ? "#fff" : "#000";
 	}
 	// node_modules/vuetify/lib/util/propsFactory.js
 	/**
@@ -15777,7 +16244,7 @@ ${toHex$1(await hash.digest())}`;
 			let properties = mergeDeep(providedDefaults.value, { prev: injectedDefaults.value });
 			if (scoped) return properties;
 			if (reset || root) {
-				const len = Number(reset || Infinity);
+				const len = Number(reset || 1e400);
 				for (let i = 0; i <= len; i++) {
 					if (!properties || !("prev" in properties)) break;
 					properties = properties.prev;
@@ -17145,16 +17612,6 @@ ${toHex$1(await hash.digest())}`;
 			return (containerSize - Number(props.chunkGap) * (count - 1)) / count;
 		});
 		const chunkGap = (0, vue.toRef)(() => Number(props.chunkGap));
-		const chunksMaskStyles = (0, vue.computed)(() => {
-			if (!hasChunks.value) return {};
-			const chunkGapPx = convertToUnit(chunkGap.value);
-			const chunkWidthPx = convertToUnit(chunkWidth.value);
-			return {
-				maskRepeat: "repeat-x",
-				maskImage: `linear-gradient(90deg, #000, #000 ${chunkWidthPx}, transparent ${chunkWidthPx}, transparent)`,
-				maskSize: `calc(${chunkWidthPx} + ${chunkGapPx}) 100%`
-			};
-		});
 		function snapValueToChunk(val) {
 			const containerSize = (0, vue.toValue)(containerWidth);
 			if (!containerSize) return val;
@@ -17164,7 +17621,16 @@ ${toHex$1(await hash.digest())}`;
 		}
 		return {
 			hasChunks,
-			chunksMaskStyles,
+			chunksMaskStyles: (0, vue.computed)(() => {
+				if (!hasChunks.value) return {};
+				const chunkGapPx = convertToUnit(chunkGap.value);
+				const chunkWidthPx = convertToUnit(chunkWidth.value);
+				return {
+					maskRepeat: "repeat-x",
+					maskImage: `linear-gradient(90deg, #000, #000 ${chunkWidthPx}, transparent ${chunkWidthPx}, transparent)`,
+					maskSize: `calc(${chunkWidthPx} + ${chunkGapPx}) 100%`
+				};
+			}),
 			snapValueToChunk
 		};
 	}
@@ -18523,45 +18989,6 @@ ${toHex$1(await hash.digest())}`;
 	var VExpandTransition = createJavascriptTransition("expand-transition", expand_transition_default());
 	var VExpandXTransition = createJavascriptTransition("expand-x-transition", expand_transition_default("", "x"));
 	var VExpandBothTransition = createJavascriptTransition("expand-both-transition", expand_transition_default("", "both"));
-	// src/components/MinButton.vue
-	var _sfc_main$9 = {
-		name: "min-button",
-		data() {
-			return {
-				shouldShowTooltip: false,
-				tooltipEventHandlers: {
-					mouseenter: this.onInputButtonHoverEnter,
-					mouseleave: this.onInputButtonHoverLeave,
-					touchstart: this.onInputButtonHoverEnter,
-					touchend: this.onInputButtonHoverLeave,
-					touchcancel: this.onInputButtonHoverLeave
-				}
-			};
-		},
-		props: ["toolbarColor", "isUiMinimized"],
-		computed: {
-			toolTipMinimize() {
-				return this.isUiMinimized ? "maximize" : "minimize";
-			},
-			minButtonContent() {
-				return this.$store.state.config.ui.minButtonContent.length > 1 ? this.$store.state.config.ui.minButtonContent : false;
-			}
-		},
-		methods: {
-			onInputButtonHoverEnter() {
-				this.shouldShowTooltip = true;
-			},
-			onInputButtonHoverLeave() {
-				this.shouldShowTooltip = false;
-			},
-			toggleMinimize() {
-				if (this.$store.state.isRunningEmbedded) {
-					this.onInputButtonHoverLeave();
-					this.$emit("toggleMinimizeUi");
-				}
-			}
-		}
-	};
 	function _sfc_render$9(_ctx, _cache, $props, $setup, $data, $options) {
 		return (0, vue.openBlock)(), (0, vue.createBlock)(VContainer, {
 			fluid: "",
@@ -18601,7 +19028,44 @@ ${toHex$1(await hash.digest())}`;
 			_: 1
 		});
 	}
-	var MinButton_default = /*#__PURE__*/ _plugin_vue_export_helper_default(_sfc_main$9, [["render", _sfc_render$9], ["__file", "/home/ec2-user/environment/aws-lex-web-ui/lex-web-ui/src/components/MinButton.vue"]]);
+	var MinButton_default = /*#__PURE__*/ _plugin_vue_export_helper_default({
+		name: "min-button",
+		data() {
+			return {
+				shouldShowTooltip: false,
+				tooltipEventHandlers: {
+					mouseenter: this.onInputButtonHoverEnter,
+					mouseleave: this.onInputButtonHoverLeave,
+					touchstart: this.onInputButtonHoverEnter,
+					touchend: this.onInputButtonHoverLeave,
+					touchcancel: this.onInputButtonHoverLeave
+				}
+			};
+		},
+		props: ["toolbarColor", "isUiMinimized"],
+		computed: {
+			toolTipMinimize() {
+				return this.isUiMinimized ? "maximize" : "minimize";
+			},
+			minButtonContent() {
+				return this.$store.state.config.ui.minButtonContent.length > 1 ? this.$store.state.config.ui.minButtonContent : false;
+			}
+		},
+		methods: {
+			onInputButtonHoverEnter() {
+				this.shouldShowTooltip = true;
+			},
+			onInputButtonHoverLeave() {
+				this.shouldShowTooltip = false;
+			},
+			toggleMinimize() {
+				if (this.$store.state.isRunningEmbedded) {
+					this.onInputButtonHoverLeave();
+					this.$emit("toggleMinimizeUi");
+				}
+			}
+		}
+	}, [["render", _sfc_render$9], ["__file", "/home/ec2-user/environment/aws-lex-web-ui/lex-web-ui/src/components/MinButton.vue"]]);
 	// src/config/index.js
 	var envShortName = [
 		"dev",
@@ -18609,8 +19073,69 @@ ${toHex$1(await hash.digest())}`;
 		"test"
 	].find((env) => "development".startsWith(env));
 	if (!envShortName) console.error("unknown environment in config: ", "development");
-	var configEnvFile = {};
-	var configDefault = {
+	/**
+	* Obtains the URL query params and returns it as an object
+	* This can be used before the router has been setup
+	*/
+	function getUrlQueryParams(url) {
+		try {
+			return url.split("?", 2).slice(1, 2).reduce((params, queryString) => queryString.split("&"), []).map((params) => params.split("=")).reduce((queryObj, param) => {
+				const [key, value = true] = param;
+				const paramObj = { [key]: decodeURIComponent(value) };
+				return {
+					...queryObj,
+					...paramObj
+				};
+			}, {});
+		} catch (e) {
+			console.error("error obtaining URL query parameters", e);
+			return {};
+		}
+	}
+	/**
+	* Obtains and parses the config URL parameter
+	*/
+	function getConfigFromQuery(query) {
+		try {
+			return query.lexWebUiConfig ? JSON.parse(query.lexWebUiConfig) : {};
+		} catch (e) {
+			console.error("error parsing config from URL query", e);
+			return {};
+		}
+	}
+	/**
+	* Merge two configuration objects
+	* The merge process takes the base config as the source for keys to be merged.
+	* The values in srcConfig take precedence in the merge.
+	*
+	* If deep is set to false (default), a shallow merge is done down to the
+	* second level of the object. Object values under the second level fully
+	* overwrite the base. For example, srcConfig.lex.sessionAttributes overwrite
+	* the base as an object.
+	*
+	* If deep is set to true, the merge is done recursively in both directions.
+	*/
+	function mergeConfig(baseConfig, srcConfig, deep = false) {
+		function mergeValue(base, src, key, shouldMergeDeep) {
+			if (!(key in src)) return base[key];
+			if (shouldMergeDeep && typeof base[key] === "object") return {
+				...mergeConfig(src[key], base[key], shouldMergeDeep),
+				...mergeConfig(base[key], src[key], shouldMergeDeep)
+			};
+			return typeof base[key] === "object" ? {
+				...base[key],
+				...src[key]
+			} : src[key];
+		}
+		return Object.keys(baseConfig).map((key) => {
+			const value = mergeValue(baseConfig, srcConfig, key, deep);
+			return { [key]: value };
+		}).reduce((merged, configItem) => ({
+			...merged,
+			...configItem
+		}), {});
+	}
+	var configFromFiles = mergeConfig({
 		region: "us-east-1",
 		cognito: { poolId: "" },
 		connect: {
@@ -18705,70 +19230,7 @@ ${toHex$1(await hash.digest())}`;
 		converser: { silentConsecutiveRecordingMax: 3 },
 		iframe: { shouldLoadIframeMinimized: false },
 		urlQueryParams: {}
-	};
-	/**
-	* Obtains the URL query params and returns it as an object
-	* This can be used before the router has been setup
-	*/
-	function getUrlQueryParams(url) {
-		try {
-			return url.split("?", 2).slice(1, 2).reduce((params, queryString) => queryString.split("&"), []).map((params) => params.split("=")).reduce((queryObj, param) => {
-				const [key, value = true] = param;
-				const paramObj = { [key]: decodeURIComponent(value) };
-				return {
-					...queryObj,
-					...paramObj
-				};
-			}, {});
-		} catch (e) {
-			console.error("error obtaining URL query parameters", e);
-			return {};
-		}
-	}
-	/**
-	* Obtains and parses the config URL parameter
-	*/
-	function getConfigFromQuery(query) {
-		try {
-			return query.lexWebUiConfig ? JSON.parse(query.lexWebUiConfig) : {};
-		} catch (e) {
-			console.error("error parsing config from URL query", e);
-			return {};
-		}
-	}
-	/**
-	* Merge two configuration objects
-	* The merge process takes the base config as the source for keys to be merged.
-	* The values in srcConfig take precedence in the merge.
-	*
-	* If deep is set to false (default), a shallow merge is done down to the
-	* second level of the object. Object values under the second level fully
-	* overwrite the base. For example, srcConfig.lex.sessionAttributes overwrite
-	* the base as an object.
-	*
-	* If deep is set to true, the merge is done recursively in both directions.
-	*/
-	function mergeConfig(baseConfig, srcConfig, deep = false) {
-		function mergeValue(base, src, key, shouldMergeDeep) {
-			if (!(key in src)) return base[key];
-			if (shouldMergeDeep && typeof base[key] === "object") return {
-				...mergeConfig(src[key], base[key], shouldMergeDeep),
-				...mergeConfig(base[key], src[key], shouldMergeDeep)
-			};
-			return typeof base[key] === "object" ? {
-				...base[key],
-				...src[key]
-			} : src[key];
-		}
-		return Object.keys(baseConfig).map((key) => {
-			const value = mergeValue(baseConfig, srcConfig, key, deep);
-			return { [key]: value };
-		}).reduce((merged, configItem) => ({
-			...merged,
-			...configItem
-		}), {});
-	}
-	var configFromFiles = mergeConfig(configDefault, configEnvFile);
+	}, {});
 	var queryParams = getUrlQueryParams(window.location.href);
 	var configFromQuery = getConfigFromQuery(queryParams);
 	if (configFromQuery.ui && configFromQuery.ui.parentOrigin) delete configFromQuery.ui.parentOrigin;
@@ -18801,7 +19263,7 @@ ${toHex$1(await hash.digest())}`;
 		ENDED: "ended"
 	};
 	var state_default = {
-		version: "0.24.3",
+		version: "0.24.4",
 		chatMode: chatMode.BOT,
 		lex: {
 			acceptFormat: "audio/ogg",
@@ -21182,7 +21644,7 @@ ${toHex$1(await hash.digest())}`;
 		].map((key) => {
 			return (0, vue.computed)(() => {
 				const val = parseFloat(props[key]);
-				return isNaN(val) ? Infinity : val;
+				return isNaN(val) ? 1e400 : val;
 			});
 		});
 		const offset = (0, vue.computed)(() => {
@@ -21387,8 +21849,8 @@ ${toHex$1(await hash.digest())}`;
 				left: data.isRtl.value ? void 0 : convertToUnit(pixelRound(x)),
 				right: data.isRtl.value ? convertToUnit(pixelRound(-x)) : void 0,
 				minWidth: convertToUnit(axis === "y" ? Math.min(minWidth.value, targetBox.width) : minWidth.value),
-				maxWidth: convertToUnit(pixelCeil(clamp(available.x, minWidth.value === Infinity ? 0 : minWidth.value, maxWidth.value))),
-				maxHeight: convertToUnit(pixelCeil(clamp(available.y, minHeight.value === Infinity ? 0 : minHeight.value, maxHeight.value)))
+				maxWidth: convertToUnit(pixelCeil(clamp(available.x, minWidth.value === 1e400 ? 0 : minWidth.value, maxWidth.value))),
+				maxHeight: convertToUnit(pixelCeil(clamp(available.y, minHeight.value === 1e400 ? 0 : minHeight.value, maxHeight.value)))
 			});
 			return {
 				available,
@@ -21826,6 +22288,11 @@ ${toHex$1(await hash.digest())}`;
 	}, "focusTrap");
 	var registry = /* @__PURE__ */ new Map();
 	var subscribers = 0;
+	function lastActiveTrap() {
+		let el;
+		for (const { isActive, contentEl } of registry.values()) if (isActive.value && contentEl.value) el = contentEl.value;
+		return el;
+	}
 	function onKeydown(e) {
 		const activeElement = getActiveElement();
 		if (e.key !== "Tab" || !activeElement) return;
@@ -21834,15 +22301,24 @@ ${toHex$1(await hash.digest())}`;
 			return isActive.value && contentEl.value?.contains(activeElement);
 		}).map((x) => x.contentEl.value);
 		let closestTrap;
-		let currentParent = activeElement.parentElement;
-		while (currentParent) {
-			if (parentTraps.includes(currentParent)) {
-				closestTrap = currentParent;
+		let currentNode = activeElement;
+		while (currentNode) {
+			if (parentTraps.includes(currentNode)) {
+				closestTrap = currentNode;
 				break;
 			}
-			currentParent = currentParent.parentElement;
+			currentNode = currentNode.parentElement;
 		}
-		if (!closestTrap) return;
+		if (!closestTrap) {
+			const trapEl = lastActiveTrap();
+			if (!trapEl) return;
+			const focusable = focusableChildren(trapEl).filter((x) => x.tabIndex >= 0);
+			e.preventDefault();
+			if (!focusable.length) trapEl.focus({ preventScroll: true });
+			else if (e.shiftKey) focusable[focusable.length - 1].focus();
+			else focusable[0].focus();
+			return;
+		}
 		const focusable = focusableChildren(closestTrap).filter((x) => x.tabIndex >= 0);
 		if (!focusable.length) return;
 		if (focusable.length === 1 && focusable[0].classList.contains("v-list") && focusable[0].contains(activeElement)) {
@@ -21851,17 +22327,19 @@ ${toHex$1(await hash.digest())}`;
 		}
 		const firstElement = focusable[0];
 		const lastElement = focusable[focusable.length - 1];
-		if (e.shiftKey && (activeElement === firstElement || firstElement.classList.contains("v-list") && firstElement.contains(activeElement))) {
+		const atFirst = activeElement === firstElement || activeElement === closestTrap || firstElement.classList.contains("v-list") && firstElement.contains(activeElement);
+		const atLast = activeElement === lastElement || lastElement.classList.contains("v-list") && lastElement.contains(activeElement);
+		if (e.shiftKey && atFirst) {
 			e.preventDefault();
 			lastElement.focus();
 		}
-		if (!e.shiftKey && (activeElement === lastElement || lastElement.classList.contains("v-list") && lastElement.contains(activeElement))) {
+		if (!e.shiftKey && atLast) {
 			e.preventDefault();
 			firstElement.focus();
 		}
 	}
 	function useFocusTrap(props, _ref2) {
-		let { isActive, localTop, activatorEl, contentEl } = _ref2;
+		let { isActive, localTop, contentEl } = _ref2;
 		const trapId = Symbol("trap");
 		let focusTrapSuppressed = false;
 		let focusTrapSuppressionTimeout = -1;
@@ -22191,8 +22669,7 @@ ${toHex$1(await hash.digest())}`;
 			useFocusTrap(props, {
 				isActive,
 				localTop,
-				contentEl,
-				activatorEl
+				contentEl
 			});
 			IN_BROWSER && (0, vue.watch)(isActive, (val) => {
 				if (val) window.addEventListener("keydown", onKeydown);
@@ -24396,14 +24873,14 @@ ${toHex$1(await hash.digest())}`;
 				}
 				cutSrc = src;
 				if (this.options.extensions && this.options.extensions.startBlock) {
-					let startIndex = Infinity;
+					let startIndex = 1e400;
 					const tempSrc = src.slice(1);
 					let tempStart;
 					this.options.extensions.startBlock.forEach(function(getStartIndex) {
 						tempStart = getStartIndex.call({ lexer: this }, tempSrc);
 						if (typeof tempStart === "number" && tempStart >= 0) startIndex = Math.min(startIndex, tempStart);
 					});
-					if (startIndex < Infinity && startIndex >= 0) cutSrc = src.substring(0, startIndex + 1);
+					if (startIndex < 1e400 && startIndex >= 0) cutSrc = src.substring(0, startIndex + 1);
 				}
 				if (this.state.top && (token = this.tokenizer.paragraph(cutSrc))) {
 					lastToken = tokens[tokens.length - 1];
@@ -24536,14 +25013,14 @@ ${toHex$1(await hash.digest())}`;
 				}
 				cutSrc = src;
 				if (this.options.extensions && this.options.extensions.startInline) {
-					let startIndex = Infinity;
+					let startIndex = 1e400;
 					const tempSrc = src.slice(1);
 					let tempStart;
 					this.options.extensions.startInline.forEach(function(getStartIndex) {
 						tempStart = getStartIndex.call({ lexer: this }, tempSrc);
 						if (typeof tempStart === "number" && tempStart >= 0) startIndex = Math.min(startIndex, tempStart);
 					});
-					if (startIndex < Infinity && startIndex >= 0) cutSrc = src.substring(0, startIndex + 1);
+					if (startIndex < 1e400 && startIndex >= 0) cutSrc = src.substring(0, startIndex + 1);
 				}
 				if (token = this.tokenizer.inlineText(cutSrc, smartypants)) {
 					src = src.substring(token.raw.length);
@@ -27179,9 +27656,6 @@ ${toHex$1(await hash.digest())}`;
 	function useFocus(props) {
 		let name = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : getCurrentInstanceName();
 		const isFocused = useProxiedModel(props, "focused");
-		const focusClasses = (0, vue.toRef)(() => {
-			return { [`${name}--focused`]: isFocused.value };
-		});
 		function focus() {
 			isFocused.value = true;
 		}
@@ -27189,7 +27663,9 @@ ${toHex$1(await hash.digest())}`;
 			isFocused.value = false;
 		}
 		return {
-			focusClasses,
+			focusClasses: (0, vue.toRef)(() => {
+				return { [`${name}--focused`]: isFocused.value };
+			}),
 			isFocused,
 			focus,
 			blur
@@ -29815,11 +30291,11 @@ ${toHex$1(await hash.digest())}`;
 	};
 	// node_modules/vite-plugin-node-polyfills/shims/global/dist/index.js
 	var global;
-	var init_dist = __esmMin((() => {
+	var init_dist$1 = __esmMin((() => {
 		global = globalThis || self;
 	}));
 	// node_modules/amazon-connect-chatjs/dist/amazon-connect-chat.js
-	init_dist();
+	init_dist$1();
 	(() => {
 		var e = {
 			639: (e, t, n) => {
@@ -33219,260 +33695,260 @@ ${toHex$1(await hash.digest())}`;
 									crypto: {
 										crc32Table: [
 											0,
-											1996959894,
-											3993919788,
-											2567524794,
-											124634137,
-											1886057615,
-											3915621685,
-											2657392035,
-											249268274,
-											2044508324,
-											3772115230,
-											2547177864,
-											162941995,
-											2125561021,
-											3887607047,
-											2428444049,
+											0x77073096,
+											0xee0e612c,
+											0x990951ba,
+											0x76dc419,
+											0x706af48f,
+											0xe963a535,
+											0x9e6495a3,
+											0xedb8832,
+											0x79dcb8a4,
+											0xe0d5e91e,
+											0x97d2d988,
+											0x9b64c2b,
+											0x7eb17cbd,
+											0xe7b82d07,
+											0x90bf1d91,
 											498536548,
-											1789927666,
-											4089016648,
-											2227061214,
+											0x6ab020f2,
+											0xf3b97148,
+											0x84be41de,
 											450548861,
-											1843258603,
-											4107580753,
-											2211677639,
+											0x6ddde4eb,
+											0xf4d4b551,
+											0x83d385c7,
 											325883990,
-											1684777152,
-											4251122042,
-											2321926636,
+											0x646ba8c0,
+											0xfd62f97a,
+											0x8a65c9ec,
 											335633487,
-											1661365465,
-											4195302755,
-											2366115317,
+											0x63066cd9,
+											0xfa0f3d63,
+											0x8d080df5,
 											997073096,
-											1281953886,
-											3579855332,
-											2724688242,
-											1006888145,
-											1258607687,
-											3524101629,
-											2768942443,
+											0x4c69105e,
+											0xd56041e4,
+											0xa2677172,
+											0x3c03e4d1,
+											0x4b04d447,
+											0xd20d85fd,
+											0xa50ab56b,
 											901097722,
-											1119000684,
-											3686517206,
-											2898065728,
+											0x42b2986c,
+											0xdbbbc9d6,
+											0xacbcf940,
 											853044451,
-											1172266101,
-											3705015759,
-											2882616665,
+											0x45df5c75,
+											0xdcd60dcf,
+											0xabd13d59,
 											651767980,
-											1373503546,
-											3369554304,
-											3218104598,
+											0x51de003a,
+											0xc8d75180,
+											0xbfd06116,
 											565507253,
-											1454621731,
-											3485111705,
-											3099436303,
+											0x56b3c423,
+											0xcfba9599,
+											0xb8bda50f,
 											671266974,
-											1594198024,
-											3322730930,
-											2970347812,
+											0x5f058808,
+											0xc60cd9b2,
+											0xb10be924,
 											795835527,
-											1483230225,
-											3244367275,
-											3060149565,
-											1994146192,
+											0x58684c11,
+											0xc1611dab,
+											0xb6662d3d,
+											0x76dc4190,
 											31158534,
-											2563907772,
-											4023717930,
-											1907459465,
-											112637215,
-											2680153253,
-											3904427059,
-											2013776290,
-											251722036,
-											2517215374,
-											3775830040,
-											2137656763,
-											141376813,
-											2439277719,
-											3865271297,
-											1802195444,
+											0x98d220bc,
+											0xefd5102a,
+											0x71b18589,
+											0x6b6b51f,
+											0x9fbfe4a5,
+											0xe8b8d433,
+											0x7807c9a2,
+											0xf00f934,
+											0x9609a88e,
+											0xe10e9818,
+											0x7f6a0dbb,
+											0x86d3d2d,
+											0x91646c97,
+											0xe6635c01,
+											0x6b6b51f4,
 											476864866,
-											2238001368,
-											4066508878,
-											1812370925,
+											0x856530d8,
+											0xf262004e,
+											0x6c0695ed,
 											453092731,
-											2181625025,
-											4111451223,
-											1706088902,
+											0x8208f4c1,
+											0xf50fc457,
+											0x65b0d9c6,
 											314042704,
-											2344532202,
-											4240017532,
-											1658658271,
+											0x8bbeb8ea,
+											0xfcb9887c,
+											0x62dd1ddf,
 											366619977,
-											2362670323,
-											4224994405,
-											1303535960,
+											0x8cd37cf3,
+											0xfbd44c65,
+											0x4db26158,
 											984961486,
-											2747007092,
-											3569037538,
-											1256170817,
-											1037604311,
-											2765210733,
-											3554079995,
-											1131014506,
+											0xa3bc0074,
+											0xd4bb30e2,
+											0x4adfa541,
+											0x3dd895d7,
+											0xa4d1c46d,
+											0xd3d6f4fb,
+											0x4369e96a,
 											879679996,
-											2909243462,
-											3663771856,
-											1141124467,
+											0xad678846,
+											0xda60b8d0,
+											0x44042d73,
 											855842277,
-											2852801631,
-											3708648649,
-											1342533948,
+											0xaa0a4c5f,
+											0xdd0d7cc9,
+											0x5005713c,
 											654459306,
-											3188396048,
-											3373015174,
-											1466479909,
+											0xbe0b1010,
+											0xc90c2086,
+											0x5768b525,
 											544179635,
-											3110523913,
-											3462522015,
-											1591671054,
+											0xb966d409,
+											0xce61e49f,
+											0x5edef90e,
 											702138776,
-											2966460450,
-											3352799412,
-											1504918807,
+											0xb0d09822,
+											0xc7d7a8b4,
+											0x59b33d17,
 											783551873,
-											3082640443,
-											3233442989,
-											3988292384,
-											2596254646,
+											0xb7bd5c3b,
+											0xc0ba6cad,
+											0xedb88320,
+											0x9abfb3b6,
 											62317068,
-											1957810842,
-											3939845945,
-											2647816111,
+											0x74b1d29a,
+											0xead54739,
+											0x9dd277af,
 											81470997,
-											1943803523,
-											3814918930,
-											2489596804,
-											225274430,
-											2053790376,
-											3826175755,
-											2466906013,
-											167816743,
-											2097651377,
-											4027552580,
-											2265490386,
+											0x73dc1683,
+											0xe3630b12,
+											0x94643b84,
+											0xd6d6a3e,
+											0x7a6a5aa8,
+											0xe40ecf0b,
+											0x9309ff9d,
+											0xa00ae27,
+											0x7d079eb1,
+											0xf00f9344,
+											0x8708a3d2,
 											503444072,
-											1762050814,
-											4150417245,
-											2154129355,
+											0x6906c2fe,
+											0xf762575d,
+											0x806567cb,
 											426522225,
-											1852507879,
-											4275313526,
-											2312317920,
+											0x6e6b06e7,
+											0xfed41b76,
+											0x89d32be0,
 											282753626,
-											1742555852,
-											4189708143,
-											2394877945,
+											0x67dd4acc,
+											0xf9b9df6f,
+											0x8ebeeff9,
 											397917763,
-											1622183637,
-											3604390888,
-											2714866558,
+											0x60b08ed5,
+											0xd6d6a3e8,
+											0xa1d1937e,
 											953729732,
-											1340076626,
-											3518719985,
-											2797360999,
-											1068828381,
-											1219638859,
-											3624741850,
-											2936675148,
+											0x4fdff252,
+											0xd1bb67f1,
+											0xa6bc5767,
+											0x3fb506dd,
+											0x48b2364b,
+											0xd80d2bda,
+											0xaf0a1b4c,
 											906185462,
-											1090812512,
-											3747672003,
-											2825379669,
+											0x41047a60,
+											0xdf60efc3,
+											0xa867df55,
 											829329135,
-											1181335161,
-											3412177804,
-											3160834842,
+											0x4669be79,
+											0xcb61b38c,
+											0xbc66831a,
 											628085408,
-											1382605366,
-											3423369109,
-											3138078467,
+											0x5268e236,
+											0xcc0c7795,
+											0xbb0b4703,
 											570562233,
-											1426400815,
-											3317316542,
-											2998733608,
+											0x5505262f,
+											0xc5ba3bbe,
+											0xb2bd0b28,
 											733239954,
-											1555261956,
-											3268935591,
-											3050360625,
+											0x5cb36a04,
+											0xc2d7ffa7,
+											0xb5d0cf31,
 											752459403,
-											1541320221,
-											2607071920,
-											3965973030,
-											1969922972,
+											0x5bdeae1d,
+											0x9b64c2b0,
+											0xec63f226,
+											0x756aa39c,
 											40735498,
-											2617837225,
-											3943577151,
-											1913087877,
+											0x9c0906a9,
+											0xeb0e363f,
+											0x72076785,
 											83908371,
-											2512341634,
-											3803740692,
-											2075208622,
-											213261112,
-											2463272603,
-											3855990285,
-											2094854071,
-											198958881,
-											2262029012,
-											4057260610,
-											1759359992,
+											0x95bf4a82,
+											0xe2b87a14,
+											0x7bb12bae,
+											0xcb61b38,
+											0x92d28e9b,
+											0xe5d5be0d,
+											0x7cdcefb7,
+											0xbdbdf21,
+											0x86d3d2d4,
+											0xf1d4e242,
+											0x68ddb3f8,
 											534414190,
-											2176718541,
-											4139329115,
-											1873836001,
+											0x81be16cd,
+											0xf6b9265b,
+											0x6fb077e1,
 											414664567,
-											2282248934,
-											4279200368,
-											1711684554,
+											0x88085ae6,
+											0xff0f6a70,
+											0x66063bca,
 											285281116,
-											2405801727,
-											4167216745,
-											1634467795,
+											0x8f659eff,
+											0xf862ae69,
+											0x616bffd3,
 											376229701,
-											2685067896,
-											3608007406,
-											1308918612,
+											0xa00ae278,
+											0xd70dd2ee,
+											0x4e048354,
 											956543938,
-											2808555105,
-											3495958263,
-											1231636301,
-											1047427035,
-											2932959818,
-											3654703836,
-											1088359270,
+											0xa7672661,
+											0xd06016f7,
+											0x4969474d,
+											0x3e6e77db,
+											0xaed16a4a,
+											0xd9d65adc,
+											0x40df0b66,
 											936918e3,
-											2847714899,
-											3736837829,
-											1202900863,
+											0xa9bcae53,
+											0xdebb9ec5,
+											0x47b2cf7f,
 											817233897,
-											3183342108,
-											3401237130,
-											1404277552,
+											0xbdbdf21c,
+											0xcabac28a,
+											0x53b39330,
 											615818150,
-											3134207493,
-											3453421203,
-											1423857449,
+											0xbad03605,
+											0xcdd70693,
+											0x54de5729,
 											601450431,
-											3009837614,
-											3294710456,
-											1567103746,
+											0xb3667a2e,
+											0xc4614ab8,
+											0x5d681b02,
 											711928724,
-											3020668471,
-											3272380065,
-											1510334235,
+											0xb40bbe37,
+											0xc30c8ea1,
+											0x5a05df1b,
 											755167117
 										],
 										crc32: function(e) {
@@ -35037,16 +35513,16 @@ ${toHex$1(await hash.digest())}`;
 						Object.defineProperty(n, "__esModule", { value: !0 }), n.default = void 0;
 						n.default = function(e) {
 							var t = [
-								1518500249,
-								1859775393,
-								2400959708,
-								3395469782
+								0x5a827999,
+								0x6ed9eba1,
+								0x8f1bbcdc,
+								0xca62c1d6
 							], n = [
-								1732584193,
-								4023233417,
-								2562383102,
+								0x67452301,
+								0xefcdab89,
+								0x98badcfe,
 								271733878,
-								3285377520
+								0xc3d2e1f0
 							];
 							if ("string" == typeof e) {
 								var o = unescape(encodeURIComponent(e));
@@ -35059,7 +35535,7 @@ ${toHex$1(await hash.digest())}`;
 								u[s] = new Array(16);
 								for (var l = 0; l < 16; l++) u[s][l] = e[64 * s + 4 * l] << 24 | e[64 * s + 4 * l + 1] << 16 | e[64 * s + 4 * l + 2] << 8 | e[64 * s + 4 * l + 3];
 							}
-							for (u[c - 1][14] = 8 * (e.length - 1) / Math.pow(2, 32), u[c - 1][14] = Math.floor(u[c - 1][14]), u[c - 1][15] = 8 * (e.length - 1) & 4294967295, s = 0; s < c; s++) {
+							for (u[c - 1][14] = 8 * (e.length - 1) / Math.pow(2, 32), u[c - 1][14] = Math.floor(u[c - 1][14]), u[c - 1][15] = 8 * (e.length - 1) & 0xffffffff, s = 0; s < c; s++) {
 								for (var p = new Array(80), d = 0; d < 16; d++) p[d] = u[s][d];
 								for (d = 16; d < 80; d++) p[d] = i(p[d - 3] ^ p[d - 8] ^ p[d - 14] ^ p[d - 16], 1);
 								var h = n[0], f = n[1], m = n[2], g = n[3], v = n[4];
@@ -35191,8 +35667,8 @@ ${toHex$1(await hash.digest())}`;
 								return i;
 							}(function(e, t) {
 								e[t >> 5] |= 128 << t % 32, e[14 + (t + 64 >>> 9 << 4)] = t;
-								var n, i, u, l, p, d = 1732584193, h = -271733879, f = -1732584194, m = 271733878;
-								for (n = 0; n < e.length; n += 16) i = d, u = h, l = f, p = m, d = o(d, h, f, m, e[n], 7, -680876936), m = o(m, d, h, f, e[n + 1], 12, -389564586), f = o(f, m, d, h, e[n + 2], 17, 606105819), h = o(h, f, m, d, e[n + 3], 22, -1044525330), d = o(d, h, f, m, e[n + 4], 7, -176418897), m = o(m, d, h, f, e[n + 5], 12, 1200080426), f = o(f, m, d, h, e[n + 6], 17, -1473231341), h = o(h, f, m, d, e[n + 7], 22, -45705983), d = o(d, h, f, m, e[n + 8], 7, 1770035416), m = o(m, d, h, f, e[n + 9], 12, -1958414417), f = o(f, m, d, h, e[n + 10], 17, -42063), h = o(h, f, m, d, e[n + 11], 22, -1990404162), d = o(d, h, f, m, e[n + 12], 7, 1804603682), m = o(m, d, h, f, e[n + 13], 12, -40341101), f = o(f, m, d, h, e[n + 14], 17, -1502002290), d = s(d, h = o(h, f, m, d, e[n + 15], 22, 1236535329), f, m, e[n + 1], 5, -165796510), m = s(m, d, h, f, e[n + 6], 9, -1069501632), f = s(f, m, d, h, e[n + 11], 14, 643717713), h = s(h, f, m, d, e[n], 20, -373897302), d = s(d, h, f, m, e[n + 5], 5, -701558691), m = s(m, d, h, f, e[n + 10], 9, 38016083), f = s(f, m, d, h, e[n + 15], 14, -660478335), h = s(h, f, m, d, e[n + 4], 20, -405537848), d = s(d, h, f, m, e[n + 9], 5, 568446438), m = s(m, d, h, f, e[n + 14], 9, -1019803690), f = s(f, m, d, h, e[n + 3], 14, -187363961), h = s(h, f, m, d, e[n + 8], 20, 1163531501), d = s(d, h, f, m, e[n + 13], 5, -1444681467), m = s(m, d, h, f, e[n + 2], 9, -51403784), f = s(f, m, d, h, e[n + 7], 14, 1735328473), d = a(d, h = s(h, f, m, d, e[n + 12], 20, -1926607734), f, m, e[n + 5], 4, -378558), m = a(m, d, h, f, e[n + 8], 11, -2022574463), f = a(f, m, d, h, e[n + 11], 16, 1839030562), h = a(h, f, m, d, e[n + 14], 23, -35309556), d = a(d, h, f, m, e[n + 1], 4, -1530992060), m = a(m, d, h, f, e[n + 4], 11, 1272893353), f = a(f, m, d, h, e[n + 7], 16, -155497632), h = a(h, f, m, d, e[n + 10], 23, -1094730640), d = a(d, h, f, m, e[n + 13], 4, 681279174), m = a(m, d, h, f, e[n], 11, -358537222), f = a(f, m, d, h, e[n + 3], 16, -722521979), h = a(h, f, m, d, e[n + 6], 23, 76029189), d = a(d, h, f, m, e[n + 9], 4, -640364487), m = a(m, d, h, f, e[n + 12], 11, -421815835), f = a(f, m, d, h, e[n + 15], 16, 530742520), d = c(d, h = a(h, f, m, d, e[n + 2], 23, -995338651), f, m, e[n], 6, -198630844), m = c(m, d, h, f, e[n + 7], 10, 1126891415), f = c(f, m, d, h, e[n + 14], 15, -1416354905), h = c(h, f, m, d, e[n + 5], 21, -57434055), d = c(d, h, f, m, e[n + 12], 6, 1700485571), m = c(m, d, h, f, e[n + 3], 10, -1894986606), f = c(f, m, d, h, e[n + 10], 15, -1051523), h = c(h, f, m, d, e[n + 1], 21, -2054922799), d = c(d, h, f, m, e[n + 8], 6, 1873313359), m = c(m, d, h, f, e[n + 15], 10, -30611744), f = c(f, m, d, h, e[n + 6], 15, -1560198380), h = c(h, f, m, d, e[n + 13], 21, 1309151649), d = c(d, h, f, m, e[n + 4], 6, -145523070), m = c(m, d, h, f, e[n + 11], 10, -1120210379), f = c(f, m, d, h, e[n + 2], 15, 718787259), h = c(h, f, m, d, e[n + 9], 21, -343485551), d = r(d, i), h = r(h, u), f = r(f, l), m = r(m, p);
+								var n, i, u, l, p, d = 0x67452301, h = -271733879, f = -0x67452302, m = 271733878;
+								for (n = 0; n < e.length; n += 16) i = d, u = h, l = f, p = m, d = o(d, h, f, m, e[n], 7, -680876936), m = o(m, d, h, f, e[n + 1], 12, -389564586), f = o(f, m, d, h, e[n + 2], 17, 606105819), h = o(h, f, m, d, e[n + 3], 22, -0x3e423112), d = o(d, h, f, m, e[n + 4], 7, -0xa83f051), m = o(m, d, h, f, e[n + 5], 12, 0x4787c62a), f = o(f, m, d, h, e[n + 6], 17, -0x57cfb9ed), h = o(h, f, m, d, e[n + 7], 22, -45705983), d = o(d, h, f, m, e[n + 8], 7, 0x698098d8), m = o(m, d, h, f, e[n + 9], 12, -0x74bb0851), f = o(f, m, d, h, e[n + 10], 17, -42063), h = o(h, f, m, d, e[n + 11], 22, -0x76a32842), d = o(d, h, f, m, e[n + 12], 7, 0x6b901122), m = o(m, d, h, f, e[n + 13], 12, -40341101), f = o(f, m, d, h, e[n + 14], 17, -0x5986bc72), d = s(d, h = o(h, f, m, d, e[n + 15], 22, 0x49b40821), f, m, e[n + 1], 5, -0x9e1da9e), m = s(m, d, h, f, e[n + 6], 9, -0x3fbf4cc0), f = s(f, m, d, h, e[n + 11], 14, 643717713), h = s(h, f, m, d, e[n], 20, -373897302), d = s(d, h, f, m, e[n + 5], 5, -701558691), m = s(m, d, h, f, e[n + 10], 9, 38016083), f = s(f, m, d, h, e[n + 15], 14, -660478335), h = s(h, f, m, d, e[n + 4], 20, -405537848), d = s(d, h, f, m, e[n + 9], 5, 568446438), m = s(m, d, h, f, e[n + 14], 9, -0x3cc8f82a), f = s(f, m, d, h, e[n + 3], 14, -0xb2af279), h = s(h, f, m, d, e[n + 8], 20, 0x455a14ed), d = s(d, h, f, m, e[n + 13], 5, -0x561c16fb), m = s(m, d, h, f, e[n + 2], 9, -51403784), f = s(f, m, d, h, e[n + 7], 14, 0x676f02d9), d = a(d, h = s(h, f, m, d, e[n + 12], 20, -0x72d5b376), f, m, e[n + 5], 4, -378558), m = a(m, d, h, f, e[n + 8], 11, -0x788e097f), f = a(f, m, d, h, e[n + 11], 16, 0x6d9d6122), h = a(h, f, m, d, e[n + 14], 23, -35309556), d = a(d, h, f, m, e[n + 1], 4, -0x5b4115bc), m = a(m, d, h, f, e[n + 4], 11, 0x4bdecfa9), f = a(f, m, d, h, e[n + 7], 16, -0x944b4a0), h = a(h, f, m, d, e[n + 10], 23, -0x41404390), d = a(d, h, f, m, e[n + 13], 4, 681279174), m = a(m, d, h, f, e[n], 11, -358537222), f = a(f, m, d, h, e[n + 3], 16, -722521979), h = a(h, f, m, d, e[n + 6], 23, 76029189), d = a(d, h, f, m, e[n + 9], 4, -640364487), m = a(m, d, h, f, e[n + 12], 11, -421815835), f = a(f, m, d, h, e[n + 15], 16, 530742520), d = c(d, h = a(h, f, m, d, e[n + 2], 23, -995338651), f, m, e[n], 6, -0xbd6ddbc), m = c(m, d, h, f, e[n + 7], 10, 0x432aff97), f = c(f, m, d, h, e[n + 14], 15, -0x546bdc59), h = c(h, f, m, d, e[n + 5], 21, -57434055), d = c(d, h, f, m, e[n + 12], 6, 0x655b59c3), m = c(m, d, h, f, e[n + 3], 10, -0x70f3336e), f = c(f, m, d, h, e[n + 10], 15, -1051523), h = c(h, f, m, d, e[n + 1], 21, -0x7a7ba22f), d = c(d, h, f, m, e[n + 8], 6, 0x6fa87e4f), m = c(m, d, h, f, e[n + 15], 10, -30611744), f = c(f, m, d, h, e[n + 6], 15, -0x5cfebcec), h = c(h, f, m, d, e[n + 13], 21, 0x4e0811a1), d = c(d, h, f, m, e[n + 4], 6, -0x8ac817e), m = c(m, d, h, f, e[n + 11], 10, -0x42c50dcb), f = c(f, m, d, h, e[n + 2], 15, 718787259), h = c(h, f, m, d, e[n + 9], 21, -343485551), d = r(d, i), h = r(h, u), f = r(f, l), m = r(m, p);
 								return [
 									d,
 									h,
@@ -35231,9 +35707,9 @@ ${toHex$1(await hash.digest())}`;
 							var f = void 0 !== e.msecs ? e.msecs : (/* @__PURE__ */ new Date()).getTime(), m = void 0 !== e.nsecs ? e.nsecs : u + 1, g = f - c + (m - u) / 1e4;
 							if (g < 0 && void 0 === e.clockseq && (d = d + 1 & 16383), (g < 0 || f > c) && void 0 === e.nsecs && (m = 0), m >= 1e4) throw new Error("uuid.v1(): Can't create more than 10M uuids/sec");
 							c = f, u = m, o = d;
-							var v = (1e4 * (268435455 & (f += 0xb1d069b5400)) + m) % 4294967296;
+							var v = (1e4 * (0xfffffff & (f += 122192928e5)) + m) % 4294967296;
 							l[r++] = v >>> 24 & 255, l[r++] = v >>> 16 & 255, l[r++] = v >>> 8 & 255, l[r++] = 255 & v;
-							var y = f / 4294967296 * 1e4 & 268435455;
+							var y = f / 4294967296 * 1e4 & 0xfffffff;
 							l[r++] = y >>> 8 & 255, l[r++] = 255 & y, l[r++] = y >>> 24 & 15 | 16, l[r++] = y >>> 16 & 255, l[r++] = d >>> 8 | 128, l[r++] = 255 & d;
 							for (var b = 0; b < 6; ++b) l[r + b] = p[b];
 							return t || (0, a.default)(l);
@@ -36732,10 +37208,7 @@ ${toHex$1(await hash.digest())}`;
 							var n = {};
 							return null === e || a.each(t.members, (function(r, s) {
 								if (s.isXmlAttribute) {
-									if (Object.prototype.hasOwnProperty.call(e.attributes, s.name)) {
-										var a = e.attributes[s.name].value;
-										n[r] = o({ textContent: a }, s);
-									}
+									if (Object.prototype.hasOwnProperty.call(e.attributes, s.name)) n[r] = o({ textContent: e.attributes[s.name].value }, s);
 								} else {
 									var c = s.flattened ? e : i(e, s.name);
 									c ? n[r] = o(c, s) : s.flattened || "list" !== s.type || t.api.xmlNoDefaultLists || (n[r] = s.defaultValue);
@@ -37268,81 +37741,81 @@ ${toHex$1(await hash.digest())}`;
 					39: [function(e, t, n) {
 						function r() {
 							this.state = [
-								1779033703,
-								3144134277,
-								1013904242,
-								2773480762,
-								1359893119,
-								2600822924,
+								0x6a09e667,
+								0xbb67ae85,
+								0x3c6ef372,
+								0xa54ff53a,
+								0x510e527f,
+								0x9b05688c,
 								528734635,
-								1541459225
+								0x5be0cd19
 							], this.temp = /* @__PURE__ */ new Int32Array(64), this.buffer = /* @__PURE__ */ new Uint8Array(64), this.bufferLength = 0, this.bytesHashed = 0, this.finished = !1;
 						}
 						var i = e("buffer/").Buffer, o = e("./browserHashUtils"), s = new Uint32Array([
-							1116352408,
-							1899447441,
-							3049323471,
-							3921009573,
+							0x428a2f98,
+							0x71374491,
+							0xb5c0fbcf,
+							0xe9b5dba5,
 							961987163,
-							1508970993,
-							2453635748,
-							2870763221,
-							3624381080,
+							0x59f111f1,
+							0x923f82a4,
+							0xab1c5ed5,
+							0xd807aa98,
 							310598401,
 							607225278,
-							1426881987,
-							1925078388,
-							2162078206,
-							2614888103,
-							3248222580,
-							3835390401,
-							4022224774,
-							264347078,
+							0x550c7dc3,
+							0x72be5d74,
+							0x80deb1fe,
+							0x9bdc06a7,
+							0xc19bf174,
+							0xe49b69c1,
+							0xefbe4786,
+							0xfc19dc6,
 							604807628,
 							770255983,
-							1249150122,
-							1555081692,
-							1996064986,
-							2554220882,
-							2821834349,
-							2952996808,
-							3210313671,
-							3336571891,
-							3584528711,
-							113926993,
+							0x4a7484aa,
+							0x5cb0a9dc,
+							0x76f988da,
+							0x983e5152,
+							0xa831c66d,
+							0xb00327c8,
+							0xbf597fc7,
+							0xc6e00bf3,
+							0xd5a79147,
+							0x6ca6351,
 							338241895,
 							666307205,
 							773529912,
-							1294757372,
-							1396182291,
-							1695183700,
-							1986661051,
-							2177026350,
-							2456956037,
-							2730485921,
-							2820302411,
-							3259730800,
-							3345764771,
-							3516065817,
-							3600352804,
-							4094571909,
+							0x4d2c6dfc,
+							0x53380d13,
+							0x650a7354,
+							0x766a0abb,
+							0x81c2c92e,
+							0x92722c85,
+							0xa2bfe8a1,
+							0xa81a664b,
+							0xc24b8b70,
+							0xc76c51a3,
+							0xd192e819,
+							0xd6990624,
+							0xf40e3585,
 							275423344,
 							430227734,
 							506948616,
 							659060556,
 							883997877,
 							958139571,
-							1322822218,
-							1537002063,
-							1747873779,
-							1955562222,
-							2024104815,
-							2227730452,
-							2361852424,
-							2428436474,
-							2756734187,
-							3204031479,
-							3329325298
+							0x4ed8aa4a,
+							0x5b9cca4f,
+							0x682e6ff3,
+							0x748f82ee,
+							0x78a5636f,
+							0x84c87814,
+							0x8cc70208,
+							0x90befffa,
+							0xa4506ceb,
+							0xbef9a3f7,
+							0xc67178f2
 						]), a = Math.pow(2, 53) - 1;
 						t.exports = r, r.BLOCK_SIZE = 64, r.prototype.update = function(e) {
 							if (this.finished) throw new Error("Attempted to update an already finished hash.");
@@ -37382,13 +37855,13 @@ ${toHex$1(await hash.digest())}`;
 					}],
 					38: [function(e, t, n) {
 						function r() {
-							this.h0 = 1732584193, this.h1 = 4023233417, this.h2 = 2562383102, this.h3 = 271733878, this.h4 = 3285377520, this.block = /* @__PURE__ */ new Uint32Array(80), this.offset = 0, this.shift = 24, this.totalLength = 0;
+							this.h0 = 0x67452301, this.h1 = 0xefcdab89, this.h2 = 0x98badcfe, this.h3 = 271733878, this.h4 = 0xc3d2e1f0, this.block = /* @__PURE__ */ new Uint32Array(80), this.offset = 0, this.shift = 24, this.totalLength = 0;
 						}
 						var i = e("buffer/").Buffer, o = e("./browserHashUtils");
 						new Uint32Array([
-							1518500249,
-							1859775393,
-							-1894007588,
+							0x5a827999,
+							0x6ed9eba1,
+							-0x70e44324,
 							-899497514
 						]), t.exports = r, r.BLOCK_SIZE = 64, r.prototype.update = function(e) {
 							if (this.finished) throw new Error("Attempted to update an already finished hash.");
@@ -37400,7 +37873,7 @@ ${toHex$1(await hash.digest())}`;
 						}, r.prototype.write = function(e) {
 							this.block[this.offset] |= (255 & e) << this.shift, this.shift ? this.shift -= 8 : (this.offset++, this.shift = 24), 16 === this.offset && this.processBlock();
 						}, r.prototype.digest = function(e) {
-							this.write(128), (this.offset > 14 || 14 === this.offset && this.shift < 24) && this.processBlock(), this.offset = 14, this.shift = 24, this.write(0), this.write(0), this.write(this.totalLength > 0xffffffffff ? this.totalLength / 1099511627776 : 0), this.write(this.totalLength > 4294967295 ? this.totalLength / 4294967296 : 0);
+							this.write(128), (this.offset > 14 || 14 === this.offset && this.shift < 24) && this.processBlock(), this.offset = 14, this.shift = 24, this.write(0), this.write(0), this.write(this.totalLength > 0xffffffffff ? this.totalLength / 0x10000000000 : 0), this.write(this.totalLength > 0xffffffff ? this.totalLength / 4294967296 : 0);
 							for (var t = 24; t >= 0; t -= 8) this.write(this.totalLength >> t);
 							var n = new i(20), r = new DataView(n.buffer);
 							return r.setUint32(0, this.h0, !1), r.setUint32(4, this.h1, !1), r.setUint32(8, this.h2, !1), r.setUint32(12, this.h3, !1), r.setUint32(16, this.h4, !1), e ? n.toString(e) : n;
@@ -37411,7 +37884,7 @@ ${toHex$1(await hash.digest())}`;
 							}
 							var n, r, i = this.h0, o = this.h1, s = this.h2, a = this.h3, c = this.h4;
 							for (e = 0; e < 80; e++) {
-								e < 20 ? (n = a ^ o & (s ^ a), r = 1518500249) : e < 40 ? (n = o ^ s ^ a, r = 1859775393) : e < 60 ? (n = o & s | a & (o | s), r = 2400959708) : (n = o ^ s ^ a, r = 3395469782);
+								e < 20 ? (n = a ^ o & (s ^ a), r = 0x5a827999) : e < 40 ? (n = o ^ s ^ a, r = 0x6ed9eba1) : e < 60 ? (n = o & s | a & (o | s), r = 0x8f1bbcdc) : (n = o ^ s ^ a, r = 0xca62c1d6);
 								var u = (i << 5 | i >>> 27) + n + c + r + (0 | this.block[e]);
 								c = a, a = s, s = o << 30 | o >>> 2, o = i, i = u;
 							}
@@ -37424,14 +37897,14 @@ ${toHex$1(await hash.digest())}`;
 					37: [function(e, t, n) {
 						function r() {
 							this.state = [
-								1732584193,
-								4023233417,
-								2562383102,
+								0x67452301,
+								0xefcdab89,
+								0x98badcfe,
 								271733878
 							], this.buffer = new DataView(new ArrayBuffer(p)), this.bufferLength = 0, this.bytesHashed = 0, this.finished = !1;
 						}
 						function i(e, t, n, r, i, o) {
-							return ((t = (t + e & 4294967295) + (r + o & 4294967295) & 4294967295) << i | t >>> 32 - i) + n & 4294967295;
+							return ((t = (t + e & 0xffffffff) + (r + o & 0xffffffff) & 0xffffffff) << i | t >>> 32 - i) + n & 0xffffffff;
 						}
 						function o(e, t, n, r, o, s, a) {
 							return i(t & n | ~t & r, e, t, o, s, a);
@@ -37468,7 +37941,7 @@ ${toHex$1(await hash.digest())}`;
 							return e ? a.toString(e) : a;
 						}, r.prototype.hashBuffer = function() {
 							var e = this.buffer, t = this.state, n = t[0], r = t[1], i = t[2], u = t[3];
-							n = o(n, r, i, u, e.getUint32(0, !0), 7, 3614090360), u = o(u, n, r, i, e.getUint32(4, !0), 12, 3905402710), i = o(i, u, n, r, e.getUint32(8, !0), 17, 606105819), r = o(r, i, u, n, e.getUint32(12, !0), 22, 3250441966), n = o(n, r, i, u, e.getUint32(16, !0), 7, 4118548399), u = o(u, n, r, i, e.getUint32(20, !0), 12, 1200080426), i = o(i, u, n, r, e.getUint32(24, !0), 17, 2821735955), r = o(r, i, u, n, e.getUint32(28, !0), 22, 4249261313), n = o(n, r, i, u, e.getUint32(32, !0), 7, 1770035416), u = o(u, n, r, i, e.getUint32(36, !0), 12, 2336552879), i = o(i, u, n, r, e.getUint32(40, !0), 17, 4294925233), r = o(r, i, u, n, e.getUint32(44, !0), 22, 2304563134), n = o(n, r, i, u, e.getUint32(48, !0), 7, 1804603682), u = o(u, n, r, i, e.getUint32(52, !0), 12, 4254626195), i = o(i, u, n, r, e.getUint32(56, !0), 17, 2792965006), n = s(n, r = o(r, i, u, n, e.getUint32(60, !0), 22, 1236535329), i, u, e.getUint32(4, !0), 5, 4129170786), u = s(u, n, r, i, e.getUint32(24, !0), 9, 3225465664), i = s(i, u, n, r, e.getUint32(44, !0), 14, 643717713), r = s(r, i, u, n, e.getUint32(0, !0), 20, 3921069994), n = s(n, r, i, u, e.getUint32(20, !0), 5, 3593408605), u = s(u, n, r, i, e.getUint32(40, !0), 9, 38016083), i = s(i, u, n, r, e.getUint32(60, !0), 14, 3634488961), r = s(r, i, u, n, e.getUint32(16, !0), 20, 3889429448), n = s(n, r, i, u, e.getUint32(36, !0), 5, 568446438), u = s(u, n, r, i, e.getUint32(56, !0), 9, 3275163606), i = s(i, u, n, r, e.getUint32(12, !0), 14, 4107603335), r = s(r, i, u, n, e.getUint32(32, !0), 20, 1163531501), n = s(n, r, i, u, e.getUint32(52, !0), 5, 2850285829), u = s(u, n, r, i, e.getUint32(8, !0), 9, 4243563512), i = s(i, u, n, r, e.getUint32(28, !0), 14, 1735328473), n = a(n, r = s(r, i, u, n, e.getUint32(48, !0), 20, 2368359562), i, u, e.getUint32(20, !0), 4, 4294588738), u = a(u, n, r, i, e.getUint32(32, !0), 11, 2272392833), i = a(i, u, n, r, e.getUint32(44, !0), 16, 1839030562), r = a(r, i, u, n, e.getUint32(56, !0), 23, 4259657740), n = a(n, r, i, u, e.getUint32(4, !0), 4, 2763975236), u = a(u, n, r, i, e.getUint32(16, !0), 11, 1272893353), i = a(i, u, n, r, e.getUint32(28, !0), 16, 4139469664), r = a(r, i, u, n, e.getUint32(40, !0), 23, 3200236656), n = a(n, r, i, u, e.getUint32(52, !0), 4, 681279174), u = a(u, n, r, i, e.getUint32(0, !0), 11, 3936430074), i = a(i, u, n, r, e.getUint32(12, !0), 16, 3572445317), r = a(r, i, u, n, e.getUint32(24, !0), 23, 76029189), n = a(n, r, i, u, e.getUint32(36, !0), 4, 3654602809), u = a(u, n, r, i, e.getUint32(48, !0), 11, 3873151461), i = a(i, u, n, r, e.getUint32(60, !0), 16, 530742520), n = c(n, r = a(r, i, u, n, e.getUint32(8, !0), 23, 3299628645), i, u, e.getUint32(0, !0), 6, 4096336452), u = c(u, n, r, i, e.getUint32(28, !0), 10, 1126891415), i = c(i, u, n, r, e.getUint32(56, !0), 15, 2878612391), r = c(r, i, u, n, e.getUint32(20, !0), 21, 4237533241), n = c(n, r, i, u, e.getUint32(48, !0), 6, 1700485571), u = c(u, n, r, i, e.getUint32(12, !0), 10, 2399980690), i = c(i, u, n, r, e.getUint32(40, !0), 15, 4293915773), r = c(r, i, u, n, e.getUint32(4, !0), 21, 2240044497), n = c(n, r, i, u, e.getUint32(32, !0), 6, 1873313359), u = c(u, n, r, i, e.getUint32(60, !0), 10, 4264355552), i = c(i, u, n, r, e.getUint32(24, !0), 15, 2734768916), r = c(r, i, u, n, e.getUint32(52, !0), 21, 1309151649), n = c(n, r, i, u, e.getUint32(16, !0), 6, 4149444226), u = c(u, n, r, i, e.getUint32(44, !0), 10, 3174756917), i = c(i, u, n, r, e.getUint32(8, !0), 15, 718787259), r = c(r, i, u, n, e.getUint32(36, !0), 21, 3951481745), t[0] = n + t[0] & 4294967295, t[1] = r + t[1] & 4294967295, t[2] = i + t[2] & 4294967295, t[3] = u + t[3] & 4294967295;
+							n = o(n, r, i, u, e.getUint32(0, !0), 7, 0xd76aa478), u = o(u, n, r, i, e.getUint32(4, !0), 12, 0xe8c7b756), i = o(i, u, n, r, e.getUint32(8, !0), 17, 606105819), r = o(r, i, u, n, e.getUint32(12, !0), 22, 0xc1bdceee), n = o(n, r, i, u, e.getUint32(16, !0), 7, 0xf57c0faf), u = o(u, n, r, i, e.getUint32(20, !0), 12, 0x4787c62a), i = o(i, u, n, r, e.getUint32(24, !0), 17, 0xa8304613), r = o(r, i, u, n, e.getUint32(28, !0), 22, 0xfd469501), n = o(n, r, i, u, e.getUint32(32, !0), 7, 0x698098d8), u = o(u, n, r, i, e.getUint32(36, !0), 12, 0x8b44f7af), i = o(i, u, n, r, e.getUint32(40, !0), 17, 0xffff5bb1), r = o(r, i, u, n, e.getUint32(44, !0), 22, 0x895cd7be), n = o(n, r, i, u, e.getUint32(48, !0), 7, 0x6b901122), u = o(u, n, r, i, e.getUint32(52, !0), 12, 0xfd987193), i = o(i, u, n, r, e.getUint32(56, !0), 17, 0xa679438e), n = s(n, r = o(r, i, u, n, e.getUint32(60, !0), 22, 0x49b40821), i, u, e.getUint32(4, !0), 5, 0xf61e2562), u = s(u, n, r, i, e.getUint32(24, !0), 9, 0xc040b340), i = s(i, u, n, r, e.getUint32(44, !0), 14, 643717713), r = s(r, i, u, n, e.getUint32(0, !0), 20, 0xe9b6c7aa), n = s(n, r, i, u, e.getUint32(20, !0), 5, 0xd62f105d), u = s(u, n, r, i, e.getUint32(40, !0), 9, 38016083), i = s(i, u, n, r, e.getUint32(60, !0), 14, 0xd8a1e681), r = s(r, i, u, n, e.getUint32(16, !0), 20, 0xe7d3fbc8), n = s(n, r, i, u, e.getUint32(36, !0), 5, 568446438), u = s(u, n, r, i, e.getUint32(56, !0), 9, 0xc33707d6), i = s(i, u, n, r, e.getUint32(12, !0), 14, 0xf4d50d87), r = s(r, i, u, n, e.getUint32(32, !0), 20, 0x455a14ed), n = s(n, r, i, u, e.getUint32(52, !0), 5, 0xa9e3e905), u = s(u, n, r, i, e.getUint32(8, !0), 9, 0xfcefa3f8), i = s(i, u, n, r, e.getUint32(28, !0), 14, 0x676f02d9), n = a(n, r = s(r, i, u, n, e.getUint32(48, !0), 20, 0x8d2a4c8a), i, u, e.getUint32(20, !0), 4, 0xfffa3942), u = a(u, n, r, i, e.getUint32(32, !0), 11, 0x8771f681), i = a(i, u, n, r, e.getUint32(44, !0), 16, 0x6d9d6122), r = a(r, i, u, n, e.getUint32(56, !0), 23, 0xfde5380c), n = a(n, r, i, u, e.getUint32(4, !0), 4, 0xa4beea44), u = a(u, n, r, i, e.getUint32(16, !0), 11, 0x4bdecfa9), i = a(i, u, n, r, e.getUint32(28, !0), 16, 0xf6bb4b60), r = a(r, i, u, n, e.getUint32(40, !0), 23, 0xbebfbc70), n = a(n, r, i, u, e.getUint32(52, !0), 4, 681279174), u = a(u, n, r, i, e.getUint32(0, !0), 11, 0xeaa127fa), i = a(i, u, n, r, e.getUint32(12, !0), 16, 0xd4ef3085), r = a(r, i, u, n, e.getUint32(24, !0), 23, 76029189), n = a(n, r, i, u, e.getUint32(36, !0), 4, 0xd9d4d039), u = a(u, n, r, i, e.getUint32(48, !0), 11, 0xe6db99e5), i = a(i, u, n, r, e.getUint32(60, !0), 16, 530742520), n = c(n, r = a(r, i, u, n, e.getUint32(8, !0), 23, 0xc4ac5665), i, u, e.getUint32(0, !0), 6, 0xf4292244), u = c(u, n, r, i, e.getUint32(28, !0), 10, 0x432aff97), i = c(i, u, n, r, e.getUint32(56, !0), 15, 0xab9423a7), r = c(r, i, u, n, e.getUint32(20, !0), 21, 0xfc93a039), n = c(n, r, i, u, e.getUint32(48, !0), 6, 0x655b59c3), u = c(u, n, r, i, e.getUint32(12, !0), 10, 0x8f0ccc92), i = c(i, u, n, r, e.getUint32(40, !0), 15, 0xffeff47d), r = c(r, i, u, n, e.getUint32(4, !0), 21, 0x85845dd1), n = c(n, r, i, u, e.getUint32(32, !0), 6, 0x6fa87e4f), u = c(u, n, r, i, e.getUint32(60, !0), 10, 0xfe2ce6e0), i = c(i, u, n, r, e.getUint32(24, !0), 15, 0xa3014314), r = c(r, i, u, n, e.getUint32(52, !0), 21, 0x4e0811a1), n = c(n, r, i, u, e.getUint32(16, !0), 6, 0xf7537e82), u = c(u, n, r, i, e.getUint32(44, !0), 10, 0xbd3af235), i = c(i, u, n, r, e.getUint32(8, !0), 15, 718787259), r = c(r, i, u, n, e.getUint32(36, !0), 21, 0xeb86d391), t[0] = n + t[0] & 0xffffffff, t[1] = r + t[1] & 0xffffffff, t[2] = i + t[2] & 0xffffffff, t[3] = u + t[3] & 0xffffffff;
 						};
 					}, {
 						"./browserHashUtils": 35,
@@ -37878,7 +38351,7 @@ ${toHex$1(await hash.digest())}`;
 									}
 									var y = "object" == typeof s && s && !s.nodeType && s, b = "object" == typeof o && o && !o.nodeType && o, w = "object" == typeof i && i;
 									w.global !== w && w.window !== w && w.self !== w || (a = w);
-									var E, C, S = 2147483647, T = 36, k = 1, _ = 26, A = 38, I = 700, R = 72, x = 128, O = "-", N = /^xn--/, D = /[^\x20-\x7E]/, M = /[\x2E\u3002\uFF0E\uFF61]/g, L = {
+									var E, C, S = 0x7fffffff, T = 36, k = 1, _ = 26, A = 38, I = 700, R = 72, x = 128, O = "-", N = /^xn--/, D = /[^\x20-\x7E]/, M = /[\x2E\u3002\uFF0E\uFF61]/g, L = {
 										overflow: "Overflow: input needs wider integers to process",
 										"not-basic": "Illegal input >= 0x80 (not a basic code point)",
 										"invalid-input": "Invalid input"
@@ -38005,7 +38478,7 @@ ${toHex$1(await hash.digest())}`;
 							(function() {
 								"use strict";
 								function r() {
-									return o.TYPED_ARRAY_SUPPORT ? 2147483647 : 1073741823;
+									return o.TYPED_ARRAY_SUPPORT ? 0x7fffffff : 0x3fffffff;
 								}
 								function i(e, t) {
 									if (r() < t) throw new RangeError("Invalid typed array length");
@@ -38113,7 +38586,7 @@ ${toHex$1(await hash.digest())}`;
 								}
 								function f(e, t, n, r, i) {
 									if (0 === e.length) return -1;
-									if ("string" == typeof n ? (r = n, n = 0) : n > 2147483647 ? n = 2147483647 : n < -2147483648 && (n = -2147483648), n = +n, isNaN(n) && (n = i ? 0 : e.length - 1), n < 0 && (n = e.length + n), n >= e.length) {
+									if ("string" == typeof n ? (r = n, n = 0) : n > 0x7fffffff ? n = 0x7fffffff : n < -0x80000000 && (n = -0x80000000), n = +n, isNaN(n) && (n = i ? 0 : e.length - 1), n < 0 && (n = e.length + n), n >= e.length) {
 										if (i) return -1;
 										n = e.length - 1;
 									} else if (n < 0) {
@@ -38246,7 +38719,7 @@ ${toHex$1(await hash.digest())}`;
 									for (var i = 0, o = Math.min(e.length - n, 2); i < o; ++i) e[n + i] = (t & 255 << 8 * (r ? i : 1 - i)) >>> 8 * (r ? i : 1 - i);
 								}
 								function O(e, t, n, r) {
-									t < 0 && (t = 4294967295 + t + 1);
+									t < 0 && (t = 0xffffffff + t + 1);
 									for (var i = 0, o = Math.min(e.length - n, 4); i < o; ++i) e[n + i] = t >>> 8 * (r ? i : 3 - i) & 255;
 								}
 								function N(e, t, n, r, i, o) {
@@ -38496,11 +38969,11 @@ ${toHex$1(await hash.digest())}`;
 								}, o.prototype.readInt16LE = function(e, t) {
 									t || I(e, 2, this.length);
 									var n = this[e] | this[e + 1] << 8;
-									return 32768 & n ? 4294901760 | n : n;
+									return 32768 & n ? 0xffff0000 | n : n;
 								}, o.prototype.readInt16BE = function(e, t) {
 									t || I(e, 2, this.length);
 									var n = this[e + 1] | this[e] << 8;
-									return 32768 & n ? 4294901760 | n : n;
+									return 32768 & n ? 0xffff0000 | n : n;
 								}, o.prototype.readInt32LE = function(e, t) {
 									return t || I(e, 4, this.length), this[e] | this[e + 1] << 8 | this[e + 2] << 16 | this[e + 3] << 24;
 								}, o.prototype.readInt32BE = function(e, t) {
@@ -38530,9 +39003,9 @@ ${toHex$1(await hash.digest())}`;
 								}, o.prototype.writeUInt16BE = function(e, t, n) {
 									return e = +e, t |= 0, n || R(this, e, t, 2, 65535, 0), o.TYPED_ARRAY_SUPPORT ? (this[t] = e >>> 8, this[t + 1] = 255 & e) : x(this, e, t, !1), t + 2;
 								}, o.prototype.writeUInt32LE = function(e, t, n) {
-									return e = +e, t |= 0, n || R(this, e, t, 4, 4294967295, 0), o.TYPED_ARRAY_SUPPORT ? (this[t + 3] = e >>> 24, this[t + 2] = e >>> 16, this[t + 1] = e >>> 8, this[t] = 255 & e) : O(this, e, t, !0), t + 4;
+									return e = +e, t |= 0, n || R(this, e, t, 4, 0xffffffff, 0), o.TYPED_ARRAY_SUPPORT ? (this[t + 3] = e >>> 24, this[t + 2] = e >>> 16, this[t + 1] = e >>> 8, this[t] = 255 & e) : O(this, e, t, !0), t + 4;
 								}, o.prototype.writeUInt32BE = function(e, t, n) {
-									return e = +e, t |= 0, n || R(this, e, t, 4, 4294967295, 0), o.TYPED_ARRAY_SUPPORT ? (this[t] = e >>> 24, this[t + 1] = e >>> 16, this[t + 2] = e >>> 8, this[t + 3] = 255 & e) : O(this, e, t, !1), t + 4;
+									return e = +e, t |= 0, n || R(this, e, t, 4, 0xffffffff, 0), o.TYPED_ARRAY_SUPPORT ? (this[t] = e >>> 24, this[t + 1] = e >>> 16, this[t + 2] = e >>> 8, this[t + 3] = 255 & e) : O(this, e, t, !1), t + 4;
 								}, o.prototype.writeIntLE = function(e, t, n, r) {
 									if (e = +e, t |= 0, !r) {
 										var i = Math.pow(2, 8 * n - 1);
@@ -38556,9 +39029,9 @@ ${toHex$1(await hash.digest())}`;
 								}, o.prototype.writeInt16BE = function(e, t, n) {
 									return e = +e, t |= 0, n || R(this, e, t, 2, 32767, -32768), o.TYPED_ARRAY_SUPPORT ? (this[t] = e >>> 8, this[t + 1] = 255 & e) : x(this, e, t, !1), t + 2;
 								}, o.prototype.writeInt32LE = function(e, t, n) {
-									return e = +e, t |= 0, n || R(this, e, t, 4, 2147483647, -2147483648), o.TYPED_ARRAY_SUPPORT ? (this[t] = 255 & e, this[t + 1] = e >>> 8, this[t + 2] = e >>> 16, this[t + 3] = e >>> 24) : O(this, e, t, !0), t + 4;
+									return e = +e, t |= 0, n || R(this, e, t, 4, 0x7fffffff, -0x80000000), o.TYPED_ARRAY_SUPPORT ? (this[t] = 255 & e, this[t + 1] = e >>> 8, this[t + 2] = e >>> 16, this[t + 3] = e >>> 24) : O(this, e, t, !0), t + 4;
 								}, o.prototype.writeInt32BE = function(e, t, n) {
-									return e = +e, t |= 0, n || R(this, e, t, 4, 2147483647, -2147483648), e < 0 && (e = 4294967295 + e + 1), o.TYPED_ARRAY_SUPPORT ? (this[t] = e >>> 24, this[t + 1] = e >>> 16, this[t + 2] = e >>> 8, this[t + 3] = 255 & e) : O(this, e, t, !1), t + 4;
+									return e = +e, t |= 0, n || R(this, e, t, 4, 0x7fffffff, -0x80000000), e < 0 && (e = 0xffffffff + e + 1), o.TYPED_ARRAY_SUPPORT ? (this[t] = e >>> 24, this[t + 1] = e >>> 16, this[t + 2] = e >>> 8, this[t + 3] = 255 & e) : O(this, e, t, !1), t + 4;
 								}, o.prototype.writeFloatLE = function(e, t, n) {
 									return D(this, e, t, !0, n);
 								}, o.prototype.writeFloatBE = function(e, t, n) {
@@ -38643,7 +39116,7 @@ ${toHex$1(await hash.digest())}`;
 							return s[e >> 18 & 63] + s[e >> 12 & 63] + s[e >> 6 & 63] + s[63 & e];
 						}
 						function o(e, t, n) {
-							for (var r, o = [], s = t; s < n; s += 3) r = (e[s] << 16 & 16711680) + (e[s + 1] << 8 & 65280) + (255 & e[s + 2]), o.push(i(r));
+							for (var r, o = [], s = t; s < n; s += 3) r = (e[s] << 16 & 0xff0000) + (e[s + 1] << 8 & 65280) + (255 & e[s + 2]), o.push(i(r));
 							return o.join("");
 						}
 						n.byteLength = function(e) {
@@ -39326,75 +39799,142 @@ ${toHex$1(await hash.digest())}`;
 					paginators: {}
 				};
 			},
-			858: (e) => {
-				var t = "Expected a function", n = NaN, r = "[object Symbol]", i = /^\s+|\s+$/g, o = /^[-+]0x[0-9a-f]+$/i, s = /^0b[01]+$/i, a = /^0o[0-7]+$/i, c = parseInt, u = "object" == typeof global && global && global.Object === Object && global, l = "object" == typeof self && self && self.Object === Object && self, p = u || l || Function("return this")(), d = Object.prototype.toString, h = Math.max, f = Math.min, m = function() {
-					return p.Date.now();
+			873: (e, t, n) => {
+				e.exports = n(325).Symbol;
+			},
+			552: (e, t, n) => {
+				var r = n(873), i = n(659), o = n(969), s = r ? r.toStringTag : void 0;
+				e.exports = function(e) {
+					return null == e ? void 0 === e ? "[object Undefined]" : "[object Null]" : s && s in Object(e) ? i(e) : o(e);
 				};
-				function g(e) {
+			},
+			128: (e, t, n) => {
+				var r = n(800), i = /^\s+/;
+				e.exports = function(e) {
+					return e ? e.slice(0, r(e) + 1).replace(i, "") : e;
+				};
+			},
+			840: (e) => {
+				e.exports = "object" == typeof global && global && global.Object === Object && global;
+			},
+			659: (e, t, n) => {
+				var r = n(873), i = Object.prototype, o = i.hasOwnProperty, s = i.toString, a = r ? r.toStringTag : void 0;
+				e.exports = function(e) {
+					var t = o.call(e, a), n = e[a];
+					try {
+						e[a] = void 0;
+						var r = !0;
+					} catch (e) {}
+					var i = s.call(e);
+					return r && (t ? e[a] = n : delete e[a]), i;
+				};
+			},
+			969: (e) => {
+				var t = Object.prototype.toString;
+				e.exports = function(e) {
+					return t.call(e);
+				};
+			},
+			325: (e, t, n) => {
+				var r = n(840), i = "object" == typeof self && self && self.Object === Object && self;
+				e.exports = r || i || Function("return this")();
+			},
+			800: (e) => {
+				var t = /\s/;
+				e.exports = function(e) {
+					for (var n = e.length; n-- && t.test(e.charAt(n)););
+					return n;
+				};
+			},
+			221: (e, t, n) => {
+				var r = n(805), i = n(124), o = n(374), s = Math.max, a = Math.min;
+				e.exports = function(e, t, n) {
+					var c, u, l, p, d, h, f = 0, m = !1, g = !1, v = !0;
+					if ("function" != typeof e) throw new TypeError("Expected a function");
+					function y(t) {
+						var n = c, r = u;
+						return c = u = void 0, f = t, p = e.apply(r, n);
+					}
+					function b(e) {
+						var n = e - h;
+						return void 0 === h || n >= t || n < 0 || g && e - f >= l;
+					}
+					function w() {
+						var e = i();
+						if (b(e)) return E(e);
+						d = setTimeout(w, function(e) {
+							var n = t - (e - h);
+							return g ? a(n, l - (e - f)) : n;
+						}(e));
+					}
+					function E(e) {
+						return d = void 0, v && c ? y(e) : (c = u = void 0, p);
+					}
+					function C() {
+						var e = i(), n = b(e);
+						if (c = arguments, u = this, h = e, n) {
+							if (void 0 === d) return function(e) {
+								return f = e, d = setTimeout(w, t), m ? y(e) : p;
+							}(h);
+							if (g) return clearTimeout(d), d = setTimeout(w, t), y(h);
+						}
+						return void 0 === d && (d = setTimeout(w, t)), p;
+					}
+					return t = o(t) || 0, r(n) && (m = !!n.leading, l = (g = "maxWait" in n) ? s(o(n.maxWait) || 0, t) : l, v = "trailing" in n ? !!n.trailing : v), C.cancel = function() {
+						void 0 !== d && clearTimeout(d), f = 0, c = h = u = d = void 0;
+					}, C.flush = function() {
+						return void 0 === d ? p : E(i());
+					}, C;
+				};
+			},
+			805: (e) => {
+				e.exports = function(e) {
 					var t = typeof e;
-					return !!e && ("object" == t || "function" == t);
-				}
-				function v(e) {
+					return null != e && ("object" == t || "function" == t);
+				};
+			},
+			346: (e) => {
+				e.exports = function(e) {
+					return null != e && "object" == typeof e;
+				};
+			},
+			394: (e, t, n) => {
+				var r = n(552), i = n(346);
+				e.exports = function(e) {
+					return "symbol" == typeof e || i(e) && "[object Symbol]" == r(e);
+				};
+			},
+			124: (e, t, n) => {
+				var r = n(325);
+				e.exports = function() {
+					return r.Date.now();
+				};
+			},
+			350: (e, t, n) => {
+				var r = n(221), i = n(805);
+				e.exports = function(e, t, n) {
+					var o = !0, s = !0;
+					if ("function" != typeof e) throw new TypeError("Expected a function");
+					return i(n) && (o = "leading" in n ? !!n.leading : o, s = "trailing" in n ? !!n.trailing : s), r(e, t, {
+						leading: o,
+						maxWait: t,
+						trailing: s
+					});
+				};
+			},
+			374: (e, t, n) => {
+				var r = n(128), i = n(805), o = n(394), s = /^[-+]0x[0-9a-f]+$/i, a = /^0b[01]+$/i, c = /^0o[0-7]+$/i, u = parseInt;
+				e.exports = function(e) {
 					if ("number" == typeof e) return e;
-					if (function(e) {
-						return "symbol" == typeof e || function(e) {
-							return !!e && "object" == typeof e;
-						}(e) && d.call(e) == r;
-					}(e)) return n;
-					if (g(e)) {
+					if (o(e)) return NaN;
+					if (i(e)) {
 						var t = "function" == typeof e.valueOf ? e.valueOf() : e;
-						e = g(t) ? t + "" : t;
+						e = i(t) ? t + "" : t;
 					}
 					if ("string" != typeof e) return 0 === e ? e : +e;
-					e = e.replace(i, "");
-					var u = s.test(e);
-					return u || a.test(e) ? c(e.slice(2), u ? 2 : 8) : o.test(e) ? n : +e;
-				}
-				e.exports = function(e, n, r) {
-					var i = !0, o = !0;
-					if ("function" != typeof e) throw new TypeError(t);
-					return g(r) && (i = "leading" in r ? !!r.leading : i, o = "trailing" in r ? !!r.trailing : o), function(e, n, r) {
-						var i, o, s, a, c, u, l = 0, p = !1, d = !1, y = !0;
-						if ("function" != typeof e) throw new TypeError(t);
-						function b(t) {
-							var n = i, r = o;
-							return i = o = void 0, l = t, a = e.apply(r, n);
-						}
-						function w(e) {
-							var t = e - u;
-							return void 0 === u || t >= n || t < 0 || d && e - l >= s;
-						}
-						function E() {
-							var e = m();
-							if (w(e)) return C(e);
-							c = setTimeout(E, function(e) {
-								var t = n - (e - u);
-								return d ? f(t, s - (e - l)) : t;
-							}(e));
-						}
-						function C(e) {
-							return c = void 0, y && i ? b(e) : (i = o = void 0, a);
-						}
-						function S() {
-							var e = m(), t = w(e);
-							if (i = arguments, o = this, u = e, t) {
-								if (void 0 === c) return function(e) {
-									return l = e, c = setTimeout(E, n), p ? b(e) : a;
-								}(u);
-								if (d) return c = setTimeout(E, n), b(u);
-							}
-							return void 0 === c && (c = setTimeout(E, n)), a;
-						}
-						return n = v(n) || 0, g(r) && (p = !!r.leading, s = (d = "maxWait" in r) ? h(v(r.maxWait) || 0, n) : s, y = "trailing" in r ? !!r.trailing : y), S.cancel = function() {
-							void 0 !== c && clearTimeout(c), l = 0, i = u = o = c = void 0;
-						}, S.flush = function() {
-							return void 0 === c ? a : C(m());
-						}, S;
-					}(e, n, {
-						leading: i,
-						maxWait: n,
-						trailing: o
-					});
+					e = r(e);
+					var n = a.test(e);
+					return n || c.test(e) ? u(e.slice(2), n ? 2 : 8) : s.test(e) ? NaN : +e;
 				};
 			},
 			604: (e, t, n) => {
@@ -39903,7 +40443,7 @@ ${toHex$1(await hash.digest())}`;
 				isFeatureEnabled(e, t) {
 					return Array.isArray(this.features.values) && -1 !== this.features.values.indexOf(e) ? "function" != typeof t || t() : ("function" == typeof t && this._registerFeatureChangeListener(e, t), !1);
 				}
-			}(), x = (n(639), n(858)), O = n.n(x);
+			}(), x = (n(639), n(350)), O = n.n(x);
 			function N(e, t, n, r, i, o, s) {
 				try {
 					var a = e[o](s), c = a.value;
@@ -42106,7 +42646,7 @@ ${toHex$1(await hash.digest())}`;
 					R.updateRegionOverride(e);
 				}
 			}, Re = void 0 !== Re ? Re : "undefined" != typeof self ? self : "undefined" != typeof window ? window : {};
-			Re.connect = Re.connect || {}, connect.ChatSession = connect.ChatSession || Ie, connect.LogManager = connect.LogManager || T, connect.LogLevel = connect.LogLevel || S, connect.csmService = connect.csmService || Ie.csmService;
+			Re.connect = Re.connect || {}, connect.ChatSession = Ie, connect.LogManager = T, connect.LogLevel = S, connect.csmService = Ie.csmService;
 		})();
 	})();
 	// src/lib/lex/wav-worker.js?worker
@@ -42295,7 +42835,7 @@ ${toHex$1(await hash.digest())}`;
 			this._instant = 0;
 			this._slow = 0;
 			this._clip = 0;
-			this._maxVolume = -Infinity;
+			this._maxVolume = -1e400;
 			this._isMicQuiet = true;
 			this._isMicMuted = false;
 			this._isSilentRecording = true;
@@ -42942,6 +43482,138 @@ ${toHex$1(await hash.digest())}`;
 		if (isWebSocket) signedUrl.protocol = url.protocol;
 		return signedUrl.toString();
 	}
+	// node_modules/vite-plugin-node-polyfills/shims/process/dist/index.js
+	function getDefaultExportFromCjs(x) {
+		return x && x.__esModule && Object.prototype.hasOwnProperty.call(x, "default") ? x["default"] : x;
+	}
+	function defaultSetTimout() {
+		throw new Error("setTimeout has not been defined");
+	}
+	function defaultClearTimeout() {
+		throw new Error("clearTimeout has not been defined");
+	}
+	function runTimeout(fun) {
+		if (cachedSetTimeout === setTimeout) return setTimeout(fun, 0);
+		if ((cachedSetTimeout === defaultSetTimout || !cachedSetTimeout) && setTimeout) {
+			cachedSetTimeout = setTimeout;
+			return setTimeout(fun, 0);
+		}
+		try {
+			return cachedSetTimeout(fun, 0);
+		} catch (e) {
+			try {
+				return cachedSetTimeout.call(null, fun, 0);
+			} catch (e) {
+				return cachedSetTimeout.call(this, fun, 0);
+			}
+		}
+	}
+	function runClearTimeout(marker) {
+		if (cachedClearTimeout === clearTimeout) return clearTimeout(marker);
+		if ((cachedClearTimeout === defaultClearTimeout || !cachedClearTimeout) && clearTimeout) {
+			cachedClearTimeout = clearTimeout;
+			return clearTimeout(marker);
+		}
+		try {
+			return cachedClearTimeout(marker);
+		} catch (e) {
+			try {
+				return cachedClearTimeout.call(null, marker);
+			} catch (e) {
+				return cachedClearTimeout.call(this, marker);
+			}
+		}
+	}
+	function cleanUpNextTick() {
+		if (!draining || !currentQueue) return;
+		draining = false;
+		if (currentQueue.length) queue = currentQueue.concat(queue);
+		else queueIndex = -1;
+		if (queue.length) drainQueue();
+	}
+	function drainQueue() {
+		if (draining) return;
+		var timeout = runTimeout(cleanUpNextTick);
+		draining = true;
+		var len = queue.length;
+		while (len) {
+			currentQueue = queue;
+			queue = [];
+			while (++queueIndex < len) if (currentQueue) currentQueue[queueIndex].run();
+			queueIndex = -1;
+			len = queue.length;
+		}
+		currentQueue = null;
+		draining = false;
+		runClearTimeout(timeout);
+	}
+	function Item(fun, array) {
+		this.fun = fun;
+		this.array = array;
+	}
+	function noop() {}
+	var browser$3, process, cachedSetTimeout, cachedClearTimeout, queue, draining, currentQueue, queueIndex, process$1;
+	var init_dist = __esmMin((() => {
+		browser$3 = { exports: {} };
+		process = browser$3.exports = {};
+		(function() {
+			try {
+				if (typeof setTimeout === "function") cachedSetTimeout = setTimeout;
+				else cachedSetTimeout = defaultSetTimout;
+			} catch (e) {
+				cachedSetTimeout = defaultSetTimout;
+			}
+			try {
+				if (typeof clearTimeout === "function") cachedClearTimeout = clearTimeout;
+				else cachedClearTimeout = defaultClearTimeout;
+			} catch (e) {
+				cachedClearTimeout = defaultClearTimeout;
+			}
+		})();
+		queue = [];
+		draining = false;
+		queueIndex = -1;
+		process.nextTick = function(fun) {
+			var args = new Array(arguments.length - 1);
+			if (arguments.length > 1) for (var i = 1; i < arguments.length; i++) args[i - 1] = arguments[i];
+			queue.push(new Item(fun, args));
+			if (queue.length === 1 && !draining) runTimeout(drainQueue);
+		};
+		Item.prototype.run = function() {
+			this.fun.apply(null, this.array);
+		};
+		process.title = "browser";
+		process.browser = true;
+		process.env = {};
+		process.argv = [];
+		process.version = "";
+		process.versions = {};
+		process.on = noop;
+		process.addListener = noop;
+		process.once = noop;
+		process.off = noop;
+		process.removeListener = noop;
+		process.removeAllListeners = noop;
+		process.emit = noop;
+		process.prependListener = noop;
+		process.prependOnceListener = noop;
+		process.listeners = function(name) {
+			return [];
+		};
+		process.binding = function(name) {
+			throw new Error("process.binding is not supported");
+		};
+		process.cwd = function() {
+			return "/";
+		};
+		process.chdir = function(dir) {
+			throw new Error("process.chdir is not supported");
+		};
+		process.umask = function() {
+			return 0;
+		};
+		process$1 = /*@__PURE__*/ getDefaultExportFromCjs(browser$3.exports);
+	}));
 	// node_modules/vite-plugin-node-polyfills/shims/buffer/dist/index.cjs
 	var require_dist = /* @__PURE__ */ __commonJSMin(((exports) => {
 		Object.defineProperties(exports, {
@@ -43013,7 +43685,7 @@ ${toHex$1(await hash.digest())}`;
 			var tmp;
 			var output = [];
 			for (var i = start; i < end; i += 3) {
-				tmp = (uint8[i] << 16 & 16711680) + (uint8[i + 1] << 8 & 65280) + (uint8[i + 2] & 255);
+				tmp = (uint8[i] << 16 & 0xff0000) + (uint8[i + 1] << 8 & 65280) + (uint8[i + 2] & 255);
 				output.push(tripletToBase64(tmp));
 			}
 			return output.join("");
@@ -43055,7 +43727,7 @@ ${toHex$1(await hash.digest())}`;
 			nBits += mLen;
 			for (; nBits > 0; m = m * 256 + buffer[offset + i], i += d, nBits -= 8);
 			if (e === 0) e = 1 - eBias;
-			else if (e === eMax) return m ? NaN : (s ? -1 : 1) * Infinity;
+			else if (e === eMax) return m ? NaN : (s ? -1 : 1) * 1e400;
 			else {
 				m = m + Math.pow(2, mLen);
 				e = e - eBias;
@@ -43072,7 +43744,7 @@ ${toHex$1(await hash.digest())}`;
 			var d = isLE ? 1 : -1;
 			var s = value < 0 || value === 0 && 1 / value < 0 ? 1 : 0;
 			value = Math.abs(value);
-			if (isNaN(value) || value === Infinity) {
+			if (isNaN(value) || value === 1e400) {
 				m = isNaN(value) ? 1 : 0;
 				e = eMax;
 			} else {
@@ -43117,7 +43789,7 @@ ${toHex$1(await hash.digest())}`;
 			exports.Buffer = Buffer;
 			exports.SlowBuffer = SlowBuffer;
 			exports.INSPECT_MAX_BYTES = 50;
-			const K_MAX_LENGTH = 2147483647;
+			const K_MAX_LENGTH = 0x7fffffff;
 			exports.kMaxLength = K_MAX_LENGTH;
 			const { Uint8Array: GlobalUint8Array, ArrayBuffer: GlobalArrayBuffer, SharedArrayBuffer: GlobalSharedArrayBuffer } = globalThis;
 			/**
@@ -43500,8 +44172,8 @@ ${toHex$1(await hash.digest())}`;
 				if (typeof byteOffset === "string") {
 					encoding = byteOffset;
 					byteOffset = 0;
-				} else if (byteOffset > 2147483647) byteOffset = 2147483647;
-				else if (byteOffset < -2147483648) byteOffset = -2147483648;
+				} else if (byteOffset > 0x7fffffff) byteOffset = 0x7fffffff;
+				else if (byteOffset < -0x80000000) byteOffset = -0x80000000;
 				byteOffset = +byteOffset;
 				if (numberIsNaN(byteOffset)) byteOffset = dir ? 0 : buffer.length - 1;
 				if (byteOffset < 0) byteOffset = buffer.length + byteOffset;
@@ -43864,13 +44536,13 @@ ${toHex$1(await hash.digest())}`;
 				offset = offset >>> 0;
 				if (!noAssert) checkOffset(offset, 2, this.length);
 				const val = this[offset] | this[offset + 1] << 8;
-				return val & 32768 ? val | 4294901760 : val;
+				return val & 32768 ? val | 0xffff0000 : val;
 			};
 			Buffer.prototype.readInt16BE = function readInt16BE(offset, noAssert) {
 				offset = offset >>> 0;
 				if (!noAssert) checkOffset(offset, 2, this.length);
 				const val = this[offset + 1] | this[offset] << 8;
-				return val & 32768 ? val | 4294901760 : val;
+				return val & 32768 ? val | 0xffff0000 : val;
 			};
 			Buffer.prototype.readInt32LE = function readInt32LE(offset, noAssert) {
 				offset = offset >>> 0;
@@ -43979,7 +44651,7 @@ ${toHex$1(await hash.digest())}`;
 			Buffer.prototype.writeUint32LE = Buffer.prototype.writeUInt32LE = function writeUInt32LE(value, offset, noAssert) {
 				value = +value;
 				offset = offset >>> 0;
-				if (!noAssert) checkInt(this, value, offset, 4, 4294967295, 0);
+				if (!noAssert) checkInt(this, value, offset, 4, 0xffffffff, 0);
 				this[offset + 3] = value >>> 24;
 				this[offset + 2] = value >>> 16;
 				this[offset + 1] = value >>> 8;
@@ -43989,7 +44661,7 @@ ${toHex$1(await hash.digest())}`;
 			Buffer.prototype.writeUint32BE = Buffer.prototype.writeUInt32BE = function writeUInt32BE(value, offset, noAssert) {
 				value = +value;
 				offset = offset >>> 0;
-				if (!noAssert) checkInt(this, value, offset, 4, 4294967295, 0);
+				if (!noAssert) checkInt(this, value, offset, 4, 0xffffffff, 0);
 				this[offset] = value >>> 24;
 				this[offset + 1] = value >>> 16;
 				this[offset + 2] = value >>> 8;
@@ -43998,7 +44670,7 @@ ${toHex$1(await hash.digest())}`;
 			};
 			function wrtBigUInt64LE(buf, value, offset, min, max) {
 				checkIntBI(value, min, max, buf, offset, 7);
-				let lo = Number(value & BigInt(4294967295));
+				let lo = Number(value & BigInt(0xffffffff));
 				buf[offset++] = lo;
 				lo = lo >> 8;
 				buf[offset++] = lo;
@@ -44006,7 +44678,7 @@ ${toHex$1(await hash.digest())}`;
 				buf[offset++] = lo;
 				lo = lo >> 8;
 				buf[offset++] = lo;
-				let hi = Number(value >> BigInt(32) & BigInt(4294967295));
+				let hi = Number(value >> BigInt(32) & BigInt(0xffffffff));
 				buf[offset++] = hi;
 				hi = hi >> 8;
 				buf[offset++] = hi;
@@ -44018,7 +44690,7 @@ ${toHex$1(await hash.digest())}`;
 			}
 			function wrtBigUInt64BE(buf, value, offset, min, max) {
 				checkIntBI(value, min, max, buf, offset, 7);
-				let lo = Number(value & BigInt(4294967295));
+				let lo = Number(value & BigInt(0xffffffff));
 				buf[offset + 7] = lo;
 				lo = lo >> 8;
 				buf[offset + 6] = lo;
@@ -44026,7 +44698,7 @@ ${toHex$1(await hash.digest())}`;
 				buf[offset + 5] = lo;
 				lo = lo >> 8;
 				buf[offset + 4] = lo;
-				let hi = Number(value >> BigInt(32) & BigInt(4294967295));
+				let hi = Number(value >> BigInt(32) & BigInt(0xffffffff));
 				buf[offset + 3] = hi;
 				hi = hi >> 8;
 				buf[offset + 2] = hi;
@@ -44103,7 +44775,7 @@ ${toHex$1(await hash.digest())}`;
 			Buffer.prototype.writeInt32LE = function writeInt32LE(value, offset, noAssert) {
 				value = +value;
 				offset = offset >>> 0;
-				if (!noAssert) checkInt(this, value, offset, 4, 2147483647, -2147483648);
+				if (!noAssert) checkInt(this, value, offset, 4, 0x7fffffff, -0x80000000);
 				this[offset] = value & 255;
 				this[offset + 1] = value >>> 8;
 				this[offset + 2] = value >>> 16;
@@ -44113,8 +44785,8 @@ ${toHex$1(await hash.digest())}`;
 			Buffer.prototype.writeInt32BE = function writeInt32BE(value, offset, noAssert) {
 				value = +value;
 				offset = offset >>> 0;
-				if (!noAssert) checkInt(this, value, offset, 4, 2147483647, -2147483648);
-				if (value < 0) value = 4294967295 + value + 1;
+				if (!noAssert) checkInt(this, value, offset, 4, 0x7fffffff, -0x80000000);
+				if (value < 0) value = 0xffffffff + value + 1;
 				this[offset] = value >>> 24;
 				this[offset + 1] = value >>> 16;
 				this[offset + 2] = value >>> 8;
@@ -44301,7 +44973,7 @@ ${toHex$1(await hash.digest())}`;
 				return str;
 			}
 			function utf8ToBytes(string, units) {
-				units = units || Infinity;
+				units = units || 1e400;
 				let codePoint;
 				const length = string.length;
 				let leadSurrogate = null;
@@ -45622,7 +46294,7 @@ ${toHex$1(await hash.digest())}`;
 	}));
 	// node_modules/available-typed-arrays/index.js
 	var require_available_typed_arrays = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-		init_dist();
+		init_dist$1();
 		var possibleNames = require_possible_typed_array_names();
 		var g = typeof globalThis === "undefined" ? global : globalThis;
 		/** @type {import('.')} */
@@ -45688,7 +46360,7 @@ ${toHex$1(await hash.digest())}`;
 		/** @type {import('.')} */
 		module.exports = function setFunctionLength(fn, length) {
 			if (typeof fn !== "function") throw new $TypeError("`fn` is not a function");
-			if (typeof length !== "number" || length < 0 || length > 4294967295 || $floor(length) !== length) throw new $TypeError("`length` must be a positive 32-bit integer");
+			if (typeof length !== "number" || length < 0 || length > 0xffffffff || $floor(length) !== length) throw new $TypeError("`length` must be a positive 32-bit integer");
 			var loose = arguments.length > 2 && !!arguments[2];
 			var functionLengthIsConfigurable = true;
 			var functionLengthIsWritable = true;
@@ -45730,7 +46402,7 @@ ${toHex$1(await hash.digest())}`;
 	}));
 	// node_modules/which-typed-array/index.js
 	var require_which_typed_array = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-		init_dist();
+		init_dist$1();
 		var forEach = require_for_each();
 		var availableTypedArrays = require_available_typed_arrays();
 		var callBind = require_call_bind();
@@ -46040,7 +46712,7 @@ ${toHex$1(await hash.digest())}`;
 	}));
 	// node_modules/util/util.js
 	var require_util = /* @__PURE__ */ __commonJSMin(((exports) => {
-		init_dist$1();
+		init_dist();
 		var getOwnPropertyDescriptors = Object.getOwnPropertyDescriptors || function getOwnPropertyDescriptors(obj) {
 			var keys = Object.keys(obj);
 			var descriptors = {};
@@ -46721,7 +47393,7 @@ ${toHex$1(await hash.digest())}`;
 	}));
 	// node_modules/readable-stream/lib/internal/streams/destroy.js
 	var require_destroy = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-		init_dist$1();
+		init_dist();
 		function destroy(err, cb) {
 			var _this = this;
 			var readableDestroyed = this._readableState && this._readableState.destroyed;
@@ -46896,7 +47568,7 @@ ${toHex$1(await hash.digest())}`;
 	}));
 	// node_modules/util-deprecate/browser.js
 	var require_browser = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-		init_dist();
+		init_dist$1();
 		/**
 		* Module exports.
 		*/
@@ -46952,8 +47624,8 @@ ${toHex$1(await hash.digest())}`;
 	}));
 	// node_modules/readable-stream/lib/_stream_writable.js
 	var require__stream_writable = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-		init_dist();
 		init_dist$1();
+		init_dist();
 		module.exports = Writable;
 		function CorkedRequest(state) {
 			var _this = this;
@@ -47379,7 +48051,7 @@ ${toHex$1(await hash.digest())}`;
 	}));
 	// node_modules/readable-stream/lib/_stream_duplex.js
 	var require__stream_duplex = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-		init_dist$1();
+		init_dist();
 		var objectKeys = Object.keys || function(obj) {
 			var keys = [];
 			for (var key in obj) keys.push(key);
@@ -47793,7 +48465,7 @@ ${toHex$1(await hash.digest())}`;
 	}));
 	// node_modules/readable-stream/lib/internal/streams/async_iterator.js
 	var require_async_iterator = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-		init_dist$1();
+		init_dist();
 		var _Object$setPrototypeO;
 		function _defineProperty(obj, key, value) {
 			key = _toPropertyKey(key);
@@ -47967,8 +48639,8 @@ ${toHex$1(await hash.digest())}`;
 	}));
 	// node_modules/readable-stream/lib/_stream_readable.js
 	var require__stream_readable = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-		init_dist();
 		init_dist$1();
+		init_dist();
 		module.exports = Readable;
 		var Duplex;
 		Readable.ReadableState = ReadableState;
@@ -48168,7 +48840,7 @@ ${toHex$1(await hash.digest())}`;
 			this._readableState.length = content.length;
 			return this;
 		};
-		var MAX_HWM = 1073741824;
+		var MAX_HWM = 0x40000000;
 		function computeNewHighWaterMark(n) {
 			if (n >= MAX_HWM) n = MAX_HWM;
 			else {
@@ -49065,7 +49737,7 @@ ${toHex$1(await hash.digest())}`;
 	}));
 	// node_modules/assert/build/internal/assert/assertion_error.js
 	var require_assertion_error = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-		init_dist$1();
+		init_dist();
 		function ownKeys(e, r) {
 			var t = Object.keys(e);
 			if (Object.getOwnPropertySymbols) {
@@ -49278,9 +49950,9 @@ ${toHex$1(await hash.digest())}`;
 				compact: false,
 				customInspect: false,
 				depth: 1e3,
-				maxArrayLength: Infinity,
+				maxArrayLength: 1e400,
 				showHidden: false,
-				breakLength: Infinity,
+				breakLength: 1e400,
 				showProxy: false,
 				sorted: true,
 				getters: true
@@ -50214,7 +50886,7 @@ ${toHex$1(await hash.digest())}`;
 	}));
 	// node_modules/assert/build/assert.js
 	var require_assert = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-		init_dist$1();
+		init_dist();
 		function _typeof(o) {
 			"@babel/helpers - typeof";
 			return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o) {
@@ -50751,8 +51423,6 @@ ${toHex$1(await hash.digest())}`;
 		var STORED_BLOCK = 0;
 		var STATIC_TREES = 1;
 		var DYN_TREES = 2;
-		var MIN_MATCH = 3;
-		var MAX_MATCH = 258;
 		var LENGTH_CODES = 29;
 		var LITERALS = 256;
 		var L_CODES = LITERALS + 1 + LENGTH_CODES;
@@ -50878,7 +51548,7 @@ ${toHex$1(await hash.digest())}`;
 		zero(static_dtree);
 		var _dist_code = new Array(DIST_CODE_LEN);
 		zero(_dist_code);
-		var _length_code = new Array(MAX_MATCH - MIN_MATCH + 1);
+		var _length_code = new Array(256);
 		zero(_length_code);
 		var base_length = new Array(LENGTH_CODES);
 		zero(base_length);
@@ -51278,7 +51948,7 @@ ${toHex$1(await hash.digest())}`;
 			send_tree(s, s.dyn_dtree, dcodes - 1);
 		}
 		function detect_data_type(s) {
-			var black_mask = 4093624447;
+			var black_mask = 0xf3ffc07f;
 			var n = 0;
 			for (; n <= 31; n++, black_mask >>>= 1) if (black_mask & 1 && s.dyn_ltree[n * 2] !== 0) return Z_BINARY;
 			if (s.dyn_ltree[18] !== 0 || s.dyn_ltree[20] !== 0 || s.dyn_ltree[26] !== 0) return Z_TEXT;
@@ -51375,7 +52045,7 @@ ${toHex$1(await hash.digest())}`;
 			var c, table = [];
 			for (var n = 0; n < 256; n++) {
 				c = n;
-				for (var k = 0; k < 8; k++) c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
+				for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ c >>> 1 : c >>> 1;
 				table[n] = c;
 			}
 			return table;
@@ -53702,7 +54372,7 @@ ${toHex$1(await hash.digest())}`;
 							hold += input[next++] << bits;
 							bits += 8;
 						}
-						if (hold !== (state.total & 4294967295)) {
+						if (hold !== (state.total & 0xffffffff)) {
 							strm.msg = "incorrect length check";
 							state.mode = BAD;
 							break;
@@ -53826,7 +54496,7 @@ ${toHex$1(await hash.digest())}`;
 	// node_modules/browserify-zlib/lib/binding.js
 	var require_binding = /* @__PURE__ */ __commonJSMin(((exports) => {
 		init_dist$2();
-		init_dist$1();
+		init_dist();
 		var assert = require_assert();
 		var Zstream = require_zstream();
 		var zlib_deflate = require_deflate();
@@ -54074,7 +54744,7 @@ ${toHex$1(await hash.digest())}`;
 	}));
 	// node_modules/browserify-zlib/lib/index.js
 	var require_lib = /* @__PURE__ */ __commonJSMin(((exports) => {
-		init_dist$1();
+		init_dist();
 		var Buffer = require_dist().Buffer;
 		var Transform = require_stream_browserify().Transform;
 		var binding = require_binding();
@@ -54086,7 +54756,7 @@ ${toHex$1(await hash.digest())}`;
 		binding.Z_MAX_WINDOWBITS = 15;
 		binding.Z_DEFAULT_WINDOWBITS = 15;
 		binding.Z_MIN_CHUNK = 64;
-		binding.Z_MAX_CHUNK = Infinity;
+		binding.Z_MAX_CHUNK = 1e400;
 		binding.Z_DEFAULT_CHUNK = 16384;
 		binding.Z_MIN_MEMLEVEL = 1;
 		binding.Z_MAX_MEMLEVEL = 9;
@@ -54777,7 +55447,7 @@ ${toHex$1(await hash.digest())}`;
 	})), name$2, version$2, description$2, homepage$2, license$2, author$2, repository$2, files$2, main$2, module$3, browser$2, types$2, typesVersions$2, exports$1, scripts$2, dependencies$2, devDependencies$2, engines$2, package_default$2;
 	var init_package = __esmMin((() => {
 		name$2 = "@aws-sdk/nested-clients";
-		version$2 = "3.998.1";
+		version$2 = "3.998.10";
 		description$2 = "Nested clients for AWS SDK packages.";
 		homepage$2 = "https://github.com/aws/aws-sdk-js-v3/tree/main/packages/nested-clients";
 		license$2 = "Apache-2.0";
@@ -54869,13 +55539,13 @@ ${toHex$1(await hash.digest())}`;
 			"test:watch": "yarn g:vitest watch"
 		};
 		dependencies$2 = {
-			"@aws-sdk/core": "^3.980.1",
-			"@aws-sdk/signature-v4-multi-region": "^3.996.51",
-			"@aws-sdk/types": "^3.975.0",
-			"@smithy/core": "^3.38.0",
-			"@smithy/fetch-http-handler": "^5.8.0",
-			"@smithy/node-http-handler": "^4.14.0",
-			"@smithy/types": "^4.19.0",
+			"@aws-sdk/core": "^3.982.2",
+			"@aws-sdk/signature-v4-multi-region": "^3.996.53",
+			"@aws-sdk/types": "^3.975.2",
+			"@smithy/core": "^3.43.2",
+			"@smithy/fetch-http-handler": "^5.8.1",
+			"@smithy/node-http-handler": "^4.14.2",
+			"@smithy/types": "^4.21.0",
 			"tslib": "^2.6.2"
 		};
 		devDependencies$2 = {
@@ -54983,52 +55653,52 @@ ${toHex$1(await hash.digest())}`;
 			3,
 			1,
 			4,
-			100000016,
+			0x5f5e110,
 			2,
 			5,
-			100000016,
+			0x5f5e110,
 			3,
 			9,
 			6,
 			5,
 			7,
-			100000015,
+			0x5f5e10f,
 			6,
 			8,
-			100000014,
+			0x5f5e10e,
 			7,
-			100000012,
-			100000013,
+			0x5f5e10c,
+			0x5f5e10d,
 			4,
 			11,
 			10,
 			5,
-			100000009,
-			100000011,
+			0x5f5e109,
+			0x5f5e10b,
 			5,
 			12,
-			100000010,
+			0x5f5e10a,
 			6,
 			13,
-			100000009,
+			0x5f5e109,
 			8,
-			100000004,
+			0x5f5e104,
 			14,
 			9,
-			100000005,
+			0x5f5e105,
 			15,
 			10,
-			100000006,
+			0x5f5e106,
 			16,
 			11,
-			100000007,
-			100000008,
+			0x5f5e107,
+			0x5f5e108,
 			3,
-			100000001,
+			0x5f5e101,
 			18,
 			5,
-			100000002,
-			100000003
+			0x5f5e102,
+			0x5f5e103
 		]);
 		bdd = BinaryDecisionDiagram.from(nodes, root, _data$2.conditions, _data$2.results);
 	}));
@@ -55508,8 +56178,8 @@ ${toHex$1(await hash.digest())}`;
 		init_package();
 		init_index_browser$1();
 		init_client();
-		init_index_browser$2();
 		init_index_browser$3();
+		init_index_browser$2();
 		init_index_browser$6();
 		init_dist_es$1();
 		init_runtimeConfig_shared();
@@ -55529,7 +56199,7 @@ ${toHex$1(await hash.digest())}`;
 				}),
 				maxAttempts: config?.maxAttempts ?? 3,
 				region: config?.region ?? invalidProvider("Region is missing"),
-				requestHandler: FetchHttpHandler.create(config?.requestHandler ?? defaultConfigProvider),
+				requestHandler: FetchHttpHandler.create(config?.requestHandler ?? ncDefaultConfigProvider(defaultConfigProvider)),
 				retryMode: config?.retryMode ?? (async () => (await defaultConfigProvider()).retryMode || DEFAULT_RETRY_MODE),
 				streamCollector: config?.streamCollector ?? streamCollector,
 				useDualstackEndpoint: config?.useDualstackEndpoint ?? (() => Promise.resolve(false)),
@@ -55594,10 +56264,10 @@ ${toHex$1(await hash.digest())}`;
 		init_index_browser$1();
 		init_dist_es$4();
 		init_client();
-		init_index_browser$2();
+		init_index_browser$3();
 		init_index_browser$7();
 		init_protocols$1();
-		init_index_browser$3();
+		init_index_browser$2();
 		init_schema();
 		init_httpAuthSchemeProvider();
 		init_EndpointParameters();
@@ -55665,8 +56335,6 @@ ${toHex$1(await hash.digest())}`;
 		init_GetCredentialsForIdentityCommand();
 		init_GetIdCommand();
 	}));
-	// node_modules/@aws-sdk/nested-clients/dist-es/submodules/cognito-identity/models/models_0.js
-	var init_models_0 = __esmMin((() => {}));
 	// node_modules/@aws-sdk/nested-clients/dist-es/submodules/cognito-identity/index.js
 	var init_cognito_identity = __esmMin((() => {
 		init_CognitoIdentityClient();
@@ -55675,7 +56343,6 @@ ${toHex$1(await hash.digest())}`;
 		init_client();
 		init_schemas_0();
 		init_errors();
-		init_models_0();
 		init_CognitoIdentityServiceException();
 	}));
 	// node_modules/@aws-sdk/credential-provider-cognito-identity/dist-es/loadCognitoIdentity.js
@@ -55688,30 +56355,28 @@ ${toHex$1(await hash.digest())}`;
 		init_cognito_identity();
 	}));
 	// node_modules/@aws-sdk/credential-provider-cognito-identity/dist-es/fromCognitoIdentity.js
-	init_index_browser$2();
-	function fromCognitoIdentity(parameters) {
-		return async (awsIdentityProperties) => {
-			parameters.logger?.debug("@aws-sdk/credential-provider-cognito-identity - fromCognitoIdentity");
-			const { GetCredentialsForIdentityCommand, CognitoIdentityClient } = await Promise.resolve().then(() => (init_loadCognitoIdentity(), loadCognitoIdentity_exports));
-			const fromConfigs = (property) => parameters.clientConfig?.[property] ?? parameters.parentClientConfig?.[property] ?? awsIdentityProperties?.callerClientConfig?.[property];
-			const { Credentials: { AccessKeyId = throwOnMissingAccessKeyId(parameters.logger), Expiration, SecretKey = throwOnMissingSecretKey(parameters.logger), SessionToken } = throwOnMissingCredentials(parameters.logger) } = await (parameters.client ?? new CognitoIdentityClient(Object.assign({}, parameters.clientConfig ?? {}, {
-				region: fromConfigs("region"),
-				profile: fromConfigs("profile"),
-				userAgentAppId: fromConfigs("userAgentAppId")
-			}))).send(new GetCredentialsForIdentityCommand({
-				CustomRoleArn: parameters.customRoleArn,
-				IdentityId: parameters.identityId,
-				Logins: parameters.logins ? await resolveLogins(parameters.logins) : void 0
-			}));
-			return {
-				identityId: parameters.identityId,
-				accessKeyId: AccessKeyId,
-				secretAccessKey: SecretKey,
-				sessionToken: SessionToken,
-				expiration: Expiration
-			};
+	init_index_browser$3();
+	var fromCognitoIdentitySource = (parameters) => async (awsIdentityProperties) => {
+		parameters.logger?.debug("@aws-sdk/credential-provider-cognito-identity - fromCognitoIdentity");
+		const { GetCredentialsForIdentityCommand, CognitoIdentityClient } = await Promise.resolve().then(() => (init_loadCognitoIdentity(), loadCognitoIdentity_exports));
+		const fromConfigs = (property) => parameters.clientConfig?.[property] ?? parameters.parentClientConfig?.[property] ?? awsIdentityProperties?.callerClientConfig?.[property];
+		const { Credentials: { AccessKeyId = throwOnMissingAccessKeyId(parameters.logger), Expiration, SecretKey = throwOnMissingSecretKey(parameters.logger), SessionToken } = throwOnMissingCredentials(parameters.logger) } = await (parameters.client ?? new CognitoIdentityClient(Object.assign({}, parameters.clientConfig ?? {}, {
+			region: fromConfigs("region"),
+			profile: fromConfigs("profile"),
+			userAgentAppId: fromConfigs("userAgentAppId")
+		}))).send(new GetCredentialsForIdentityCommand({
+			CustomRoleArn: parameters.customRoleArn,
+			IdentityId: parameters.identityId,
+			Logins: parameters.logins ? await resolveLogins(parameters.logins) : void 0
+		}));
+		return {
+			identityId: parameters.identityId,
+			accessKeyId: AccessKeyId,
+			secretAccessKey: SecretKey,
+			sessionToken: SessionToken,
+			expiration: Expiration
 		};
-	}
+	};
 	function throwOnMissingAccessKeyId(logger) {
 		throw new CredentialsProviderError("Response from Amazon Cognito contained no access key ID", { logger });
 	}
@@ -55818,7 +56483,8 @@ ${toHex$1(await hash.digest())}`;
 		return inMemoryStorage;
 	}
 	// node_modules/@aws-sdk/credential-provider-cognito-identity/dist-es/fromCognitoIdentityPool.js
-	init_index_browser$2();
+	init_index_browser$1();
+	init_index_browser$3();
 	function fromCognitoIdentityPool$1({ accountId, cache = localStorage$1(), client, clientConfig, customRoleArn, identityPoolId, logins, userIdentifier = !logins || Object.keys(logins).length === 0 ? "ANONYMOUS" : void 0, logger, parentClientConfig }) {
 		logger?.debug("@aws-sdk/credential-provider-cognito-identity - fromCognitoIdentity");
 		const cacheKey = userIdentifier ? `aws:cognito-identity-credentials:${identityPoolId}:${userIdentifier}` : void 0;
@@ -55840,7 +56506,7 @@ ${toHex$1(await hash.digest())}`;
 				identityId = IdentityId;
 				if (cacheKey) Promise.resolve(cache.setItem(cacheKey, identityId)).catch(() => {});
 			}
-			provider = fromCognitoIdentity({
+			provider = fromCognitoIdentitySource({
 				client: _client,
 				customRoleArn,
 				logins,
@@ -55848,10 +56514,11 @@ ${toHex$1(await hash.digest())}`;
 			});
 			return provider(awsIdentityProperties);
 		};
-		return (awsIdentityProperties) => provider(awsIdentityProperties).catch(async (err) => {
+		const source = (awsIdentityProperties) => provider(awsIdentityProperties).catch(async (err) => {
 			if (cacheKey) Promise.resolve(cache.removeItem(cacheKey)).catch(() => {});
 			throw err;
 		});
+		return createCredentialRefreshProvider(source, { logger });
 	}
 	function throwOnMissingId(logger) {
 		throw new CredentialsProviderError("Response from Amazon Cognito contained no identity ID", { logger });
@@ -56878,7 +57545,7 @@ ${toHex$1(await hash.digest())}`;
 	};
 	// node_modules/@aws-sdk/client-cognito-identity/dist-es/runtimeConfig.browser.js
 	init_defaultUserAgent();
-	init_index_browser$2();
+	init_index_browser$3();
 	init_dist_es$1();
 	init_invalidProvider();
 	init_defaults_mode();
@@ -56956,15 +57623,15 @@ ${toHex$1(await hash.digest())}`;
 	};
 	// node_modules/@aws-sdk/client-cognito-identity/dist-es/CognitoIdentityClient.js
 	init_hostHeaderMiddleware();
-	init_loggerMiddleware();
+	init_index_browser$1();
 	init_getRecursionDetectionPlugin_browser();
-	init_user_agent_middleware(), init_configurations();
+	init_user_agent_middleware(), init_configurations$1();
 	init_resolveRegionConfig();
 	init_dist_es$4();
 	init_schema();
 	init_contentLengthMiddleware();
 	init_index_browser$7();
-	init_index_browser$3(), init_configurations$1();
+	init_index_browser$2(), init_configurations();
 	init_client$1();
 	var CognitoIdentityClient = class extends Client {
 		config;
@@ -57190,6 +57857,9 @@ ${toHex$1(await hash.digest())}`;
 					entry.isRefreshing = true;
 					this.getIdentity(bucket).then((id) => {
 						if (cacheGeneration === this.cacheGeneration) cache.set(bucket, new S3ExpressIdentityCacheEntry(Promise.resolve(id)));
+					}).catch((error) => {
+						console.warn("Error while refreshing S3 Express identity in the background: \n" + error);
+						entry.isRefreshing = false;
 					});
 				}
 				return identity;
@@ -57399,7 +58069,7 @@ ${toHex$1(await hash.digest())}`;
 			if (options.expectContinueHeader !== false && HttpRequest.isInstance(request) && request.body && options.runtime === "node" && options.requestHandler?.constructor?.name !== "FetchHttpHandler") {
 				let sendHeader = true;
 				if (typeof options.expectContinueHeader === "number") try {
-					sendHeader = (Number(request.headers?.["content-length"]) ?? options.bodyLengthChecker?.(request.body) ?? Infinity) >= options.expectContinueHeader;
+					sendHeader = (Number(request.headers?.["content-length"]) ?? options.bodyLengthChecker?.(request.body) ?? 1e400) >= options.expectContinueHeader;
 				} catch (e) {}
 				else sendHeader = !!options.expectContinueHeader;
 				if (sendHeader) request.headers.Expect = "100-continue";
@@ -57524,19 +58194,19 @@ ${toHex$1(await hash.digest())}`;
 	var T$1 = /* @__PURE__ */ new Uint32Array(256);
 	for (let i = 0; i < 256; ++i) {
 		let c = i;
-		for (let j = 0; j < 8; ++j) c = c & 1 ? 2197175160 ^ c >>> 1 : c >>> 1;
+		for (let j = 0; j < 8; ++j) c = c & 1 ? 0x82f63b78 ^ c >>> 1 : c >>> 1;
 		T$1[i] = c >>> 0;
 	}
 	var Crc32cJs = class {
 		digestLength = 4;
-		crc = 4294967295;
+		crc = 0xffffffff;
 		update(data) {
 			let crc = this.crc;
 			for (let i = 0; i < data.length; ++i) crc = crc >>> 8 ^ T$1[(crc ^ data[i]) & 255];
 			this.crc = crc;
 		}
 		async digest() {
-			const value = (this.crc ^ 4294967295) >>> 0;
+			const value = (this.crc ^ 0xffffffff) >>> 0;
 			const out = /* @__PURE__ */ new Uint8Array(4);
 			out[0] = value >>> 24;
 			out[1] = value >>> 16 & 255;
@@ -57545,7 +58215,7 @@ ${toHex$1(await hash.digest())}`;
 			return out;
 		}
 		reset() {
-			this.crc = 4294967295;
+			this.crc = 0xffffffff;
 		}
 	};
 	// node_modules/@aws-sdk/checksums/dist-es/submodules/crc/crc64-nvme/Crc64NvmeJs.js
@@ -57615,8 +58285,8 @@ ${toHex$1(await hash.digest())}`;
 			this.c2 = crc2;
 		}
 		async digest() {
-			const c1 = this.c1 ^ 4294967295;
-			const c2 = this.c2 ^ 4294967295;
+			const c1 = this.c1 ^ 0xffffffff;
+			const c2 = this.c2 ^ 0xffffffff;
 			return new Uint8Array([
 				c1 >>> 24,
 				c1 >>> 16 & 255,
@@ -57629,8 +58299,8 @@ ${toHex$1(await hash.digest())}`;
 			]);
 		}
 		reset() {
-			this.c1 = 4294967295;
-			this.c2 = 4294967295;
+			this.c1 = 0xffffffff;
+			this.c2 = 0xffffffff;
 		}
 	};
 	// node_modules/@aws-sdk/checksums/dist-es/submodules/flexible-checksums/types.js
@@ -62130,7 +62800,7 @@ ${toHex$1(await hash.digest())}`;
 	};
 	// node_modules/@aws-sdk/client-s3/dist-es/runtimeConfig.browser.js
 	init_defaultUserAgent();
-	init_index_browser$2();
+	init_index_browser$3();
 	init_EventStreamMarshaller_browser();
 	init_dist_es$1();
 	init_blobHasher();
@@ -62215,16 +62885,16 @@ ${toHex$1(await hash.digest())}`;
 	};
 	// node_modules/@aws-sdk/client-s3/dist-es/S3Client.js
 	init_hostHeaderMiddleware();
-	init_loggerMiddleware();
+	init_index_browser$1();
 	init_getRecursionDetectionPlugin_browser();
-	init_user_agent_middleware(), init_configurations();
+	init_user_agent_middleware(), init_configurations$1();
 	init_resolveRegionConfig();
 	init_dist_es$4();
 	init_schema();
 	init_EventStreamSerdeConfig();
 	init_contentLengthMiddleware();
 	init_index_browser$7();
-	init_index_browser$3(), init_configurations$1();
+	init_index_browser$2(), init_configurations();
 	init_client$1();
 	var S3Client = class extends Client {
 		config;
@@ -63032,8 +63702,7 @@ ${toHex$1(await hash.digest())}`;
 				if (new Date(expireTime).getTime() > Date.now()) return Promise.resolve(awsCredentials);
 				return context.dispatch("sendMessageToParentWindow", { event: "getCredentials" }).then((credsResponse) => {
 					if (credsResponse.event === "resolve" && credsResponse.type === "getCredentials") return Promise.resolve(credsResponse.data);
-					const error = /* @__PURE__ */ new Error("invalid credential event from parent");
-					return Promise.reject(error);
+					return Promise.reject(/* @__PURE__ */ new Error("invalid credential event from parent"));
 				}).then((creds) => {
 					const { accessKeyId, identityId, secretAccessKey, sessionToken, expiration } = creds;
 					awsCredentials = Promise.resolve({
@@ -63118,10 +63787,7 @@ ${toHex$1(await hash.digest())}`;
 			refreshAuthTokensFromParent(context) {
 				return context.dispatch("sendMessageToParentWindow", { event: "refreshAuthTokens" }).then((tokenResponse) => {
 					if (tokenResponse.event === "resolve" && tokenResponse.type === "refreshAuthTokens") return Promise.resolve(tokenResponse.data);
-					if (context.state.isRunningEmbedded) {
-						const error = /* @__PURE__ */ new Error("invalid refresh token event from parent");
-						return Promise.reject(error);
-					}
+					if (context.state.isRunningEmbedded) return Promise.reject(/* @__PURE__ */ new Error("invalid refresh token event from parent"));
 					return Promise.resolve("outofbandrefresh");
 				}).then((tokens) => {
 					if (context.state.isRunningEmbedded) context.commit("setTokens", tokens);
@@ -64423,10 +65089,7 @@ ${toHex$1(await hash.digest())}`;
 							contentSize.value = contentRect.value[sizeProperty];
 							isOverflowing.value = containerSize.value + 1 < contentSize.value;
 						}
-						if (props.scrollToActive && firstSelectedIndex.value >= 0 && contentRef.el) {
-							const selectedElement = contentRef.el.children[lastSelectedIndex.value];
-							scrollToChildren(selectedElement, props.centerActive);
-						}
+						if (props.scrollToActive && firstSelectedIndex.value >= 0 && contentRef.el) scrollToChildren(contentRef.el.children[lastSelectedIndex.value], props.centerActive);
 					});
 				});
 			}
@@ -66548,7 +67211,7 @@ ${toHex$1(await hash.digest())}`;
 								"color": vTextFieldRef.value?.fieldIconColor,
 								"icon": props.menuIcon,
 								"onMousedown": onMousedownMenuIcon,
-								"onClick": noop,
+								"onClick": noop$1,
 								"aria-hidden": true,
 								"tabindex": "-1"
 							}, null) : void 0,
@@ -67883,23 +68546,6 @@ ${toHex$1(await hash.digest())}`;
 		const weekdaySkips = (0, vue.computed)(() => {
 			return getWeekdaySkips(parsedWeekdays.value);
 		});
-		const days = (0, vue.computed)(() => {
-			return createDayList(parsedStart.value, parsedEnd.value, times.today, weekdaySkips.value);
-		});
-		const dayFormatter = (0, vue.computed)(() => {
-			if (props.dayFormat) return props.dayFormat;
-			return createNativeLocaleFormatter(locale.current.value, () => ({
-				timeZone: "UTC",
-				day: "numeric"
-			}));
-		});
-		const weekdayFormatter = (0, vue.computed)(() => {
-			if (props.weekdayFormat) return props.weekdayFormat;
-			return createNativeLocaleFormatter(locale.current.value, (_tms, short) => ({
-				timeZone: "UTC",
-				weekday: short ? "short" : "long"
-			}));
-		});
 		function getColorProps(colors) {
 			return computeColor(colors);
 		}
@@ -67933,9 +68579,23 @@ ${toHex$1(await hash.digest())}`;
 			weekdaySkips,
 			parsedStart,
 			parsedEnd,
-			days,
-			dayFormatter,
-			weekdayFormatter,
+			days: (0, vue.computed)(() => {
+				return createDayList(parsedStart.value, parsedEnd.value, times.today, weekdaySkips.value);
+			}),
+			dayFormatter: (0, vue.computed)(() => {
+				if (props.dayFormat) return props.dayFormat;
+				return createNativeLocaleFormatter(locale.current.value, () => ({
+					timeZone: "UTC",
+					day: "numeric"
+				}));
+			}),
+			weekdayFormatter: (0, vue.computed)(() => {
+				if (props.weekdayFormat) return props.weekdayFormat;
+				return createNativeLocaleFormatter(locale.current.value, (_tms, short) => ({
+					timeZone: "UTC",
+					weekday: short ? "short" : "long"
+				}));
+			}),
 			getColorProps,
 			getRelativeClasses,
 			getWeekNumber,
@@ -68243,7 +68903,7 @@ ${toHex$1(await hash.digest())}`;
 					"activeColor": props.color,
 					"variant": "outlined",
 					"baseVariant": "text",
-					"onUpdate:active": noop
+					"onUpdate:active": noop$1
 				}, events), { default: () => [base.dayFormatter.value(day, false)] });
 			}
 			function genBody() {
@@ -68744,7 +69404,7 @@ ${toHex$1(await hash.digest())}`;
 					"activeColor": props.color,
 					"variant": "outlined",
 					"baseVariant": "text",
-					"onUpdate:active": noop
+					"onUpdate:active": noop$1
 				}, events), { default: () => [hasMonth ? monthFormatter.value(day, props.shortMonths) + " " + base.dayFormatter.value(day, false) : base.dayFormatter.value(day, false)] });
 			}
 			useRender(() => (0, vue.createElementVNode)("div", {
@@ -70504,7 +71164,7 @@ ${toHex$1(await hash.digest())}`;
 		const showTicks = (0, vue.toRef)(() => props.showTicks);
 		const parsedTicks = (0, vue.computed)(() => {
 			if (!showTicks.value) return [];
-			if (!props.ticks) return numTicks.value !== Infinity ? createRange(numTicks.value + 1).map((t) => {
+			if (!props.ticks) return numTicks.value !== 1e400 ? createRange(numTicks.value + 1).map((t) => {
 				const value = min.value + t * step.value;
 				return {
 					value,
@@ -71333,18 +71993,6 @@ ${toHex$1(await hash.digest())}`;
 			transparent: "#ffffff00"
 		}
 	};
-	// node_modules/vuetify/lib/components/VColorPicker/VColorPickerSwatches.js
-	var makeVColorPickerSwatchesProps = propsFactory({
-		swatches: {
-			type: Array,
-			default: () => parseDefaultColors(colors_default)
-		},
-		disabled: Boolean,
-		readonly: Boolean,
-		color: Object,
-		maxHeight: [Number, String],
-		...makeComponentProps()
-	}, "VColorPickerSwatches");
 	function parseDefaultColors(colors) {
 		return Object.keys(colors).map((key) => {
 			const color = colors[key];
@@ -71368,7 +72016,17 @@ ${toHex$1(await hash.digest())}`;
 	}
 	var VColorPickerSwatches = defineComponent({
 		name: "VColorPickerSwatches",
-		props: makeVColorPickerSwatchesProps(),
+		props: propsFactory({
+			swatches: {
+				type: Array,
+				default: () => parseDefaultColors(colors_default)
+			},
+			disabled: Boolean,
+			readonly: Boolean,
+			color: Object,
+			maxHeight: [Number, String],
+			...makeComponentProps()
+		}, "VColorPickerSwatches")(),
 		emits: { "update:color": (color) => true },
 		setup(props, _ref) {
 			let { emit } = _ref;
@@ -72114,7 +72772,7 @@ ${toHex$1(await hash.digest())}`;
 								"color": vTextFieldRef.value?.fieldIconColor,
 								"icon": props.menuIcon,
 								"onMousedown": onMousedownMenuIcon,
-								"onClick": noop,
+								"onClick": noop$1,
 								"aria-hidden": true,
 								"tabindex": "-1"
 							}, null) : void 0,
@@ -72285,12 +72943,6 @@ ${toHex$1(await hash.digest())}`;
 	function provideGroupBy(options) {
 		const { disableSort, groupBy, sortBy } = options;
 		const opened = (0, vue.ref)(/* @__PURE__ */ new Set());
-		const sortByWithGroups = (0, vue.computed)(() => {
-			return groupBy.value.map((val) => ({
-				...val,
-				order: val.order ?? false
-			})).concat(disableSort?.value ? [] : sortBy.value);
-		});
 		function isGroupOpen(group) {
 			return opened.value.has(group.id);
 		}
@@ -72317,7 +72969,12 @@ ${toHex$1(await hash.digest())}`;
 			});
 		}
 		const data = {
-			sortByWithGroups,
+			sortByWithGroups: (0, vue.computed)(() => {
+				return groupBy.value.map((val) => ({
+					...val,
+					order: val.order ?? false
+				})).concat(disableSort?.value ? [] : sortBy.value);
+			}),
 			toggleGroup,
 			opened,
 			groupBy,
@@ -75442,7 +76099,7 @@ ${toHex$1(await hash.digest())}`;
 				if (model.value.length > 1) rangeStop.value = model.value[model.value.length - 1];
 			}
 			const atMax = (0, vue.computed)(() => {
-				const max = ["number", "string"].includes(typeof props.multiple) ? Number(props.multiple) : Infinity;
+				const max = ["number", "string"].includes(typeof props.multiple) ? Number(props.multiple) : 1e400;
 				return model.value.length >= max;
 			});
 			(0, vue.watch)(daysInMonth, (val, oldVal) => {
@@ -81094,7 +81751,7 @@ ${toHex$1(await hash.digest())}`;
 					const height = sizerRef.value.scrollHeight;
 					const lineHeight = parseFloat(style.lineHeight);
 					const minHeight = Math.max(parseFloat(props.rows) * lineHeight + padding, parseFloat(fieldStyle.getPropertyValue("--v-input-control-height")));
-					const maxHeight = props.maxHeight ? parseFloat(props.maxHeight) : parseFloat(props.maxRows) * lineHeight + padding || Infinity;
+					const maxHeight = props.maxHeight ? parseFloat(props.maxHeight) : parseFloat(props.maxRows) * lineHeight + padding || 1e400;
 					const newHeight = clamp(height ?? 0, minHeight, maxHeight);
 					rows.value = Math.floor((newHeight - padding) / lineHeight);
 					controlHeight.value = convertToUnit(newHeight);
