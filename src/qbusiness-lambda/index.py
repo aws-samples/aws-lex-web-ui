@@ -29,7 +29,7 @@ def close(intent, sessionAttributes, message):
     return response
     
 def get_amazonq_response(prompt, context, attachments, qbusiness_client):
-    print(f"get_amazonq_response: prompt={prompt}, app_id={AMAZONQ_APP_ID}, context={context}")
+    print(f"get_amazonq_response: app_id={AMAZONQ_APP_ID}")
     input = {
         "applicationId": AMAZONQ_APP_ID,
         "userMessage": prompt
@@ -45,15 +45,13 @@ def get_amazonq_response(prompt, context, attachments, qbusiness_client):
     if attachments:
         input["attachments"] = attachments
 
-    print("Amazon Q Input: ", input)
     try:
         resp = qbusiness_client.chat_sync(**input)
     except Exception as e:
-        print("Amazon Q Exception: ", e)
+        print("Amazon Q Exception: ", type(e).__name__)
         resp = {
             "systemMessage": "Amazon Q Error: " + str(e)
         }
-    print("Amazon Q Response: ", json.dumps(resp, default=str))
     return resp
 
 
@@ -71,9 +69,8 @@ def getAttachments(event):
     userFilesUploaded = event["sessionState"]["sessionAttributes"].get("userFilesUploaded", [])
     if userFilesUploaded:
         filesJson = json.loads(userFilesUploaded)
-        print(filesJson)
         for userFile in filesJson:
-            print(f"getAttachments: userFile={userFile}")
+            print(f"getAttachments: fileName={userFile.get('fileName')}")
             attachments.append({
                 "data": getS3File(userFile["s3Path"]),
                 "name": userFile["fileName"]
@@ -120,7 +117,6 @@ def get_idc_iam_credentials(jwt):
         assertion=jwt,
     )
 
-    print(idc_sso_resp)
     idc_sso_id_token_jwt = json.loads(base64.b64decode(idc_sso_resp['idToken'].split('.')[1] + '==').decode())
 
     sts_context = idc_sso_id_token_jwt["sts:identity_context"]
@@ -142,7 +138,7 @@ def get_idc_iam_credentials(jwt):
 
 
 def lambda_handler(event, context):
-    print("Received event: %s" % json.dumps(event))
+    print("Received Lex event")
     try:
         userInput = event["inputTranscript"]
         amazonq_context = {}
@@ -202,5 +198,5 @@ def lambda_handler(event, context):
         intent['state'] = 'Fulfilled'
         response = close(intent, sessionAttributes, messageArray)
             
-    print("Returning response: %s" % json.dumps(response))
+    print("Returning response")
     return response
